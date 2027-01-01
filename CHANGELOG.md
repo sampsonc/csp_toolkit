@@ -20,6 +20,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`Policy.source_scopes()`** and **`SourceScope`**, which return each distinct source list governing a directive and its variants.
 
+### Changed
+
+- **Python 3.11.5 is now the minimum** (was 3.11.0), because patched releases of `soupsieve`, which Beautiful Soup depends on, require it.
+
+### Security
+
+- **Requires `certifi>=2026.10.19`.** Older bundles trust an emSign root whose intermediate CA keys were compromised ([GHSA-6q48-6c7w-9gw2](https://github.com/advisories/GHSA-6q48-6c7w-9gw2)), and `httpx` verifies every live request against that bundle. Upgrading csp-toolkit now upgrades certifi too.
+- **Updated `anyio`, `urllib3`, and `soupsieve` in `uv.lock`** to clear open advisories. csp-toolkit does not appear to use the affected code paths.
+
 ## [0.9.0] - 2026-09-19
 
 ### Added
