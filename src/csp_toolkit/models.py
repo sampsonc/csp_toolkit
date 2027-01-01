@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -183,6 +184,43 @@ class Directive:
 
 
 @dataclass(frozen=True)
+class SourceScope:
+    """A source list and the directive a finding about it should name."""
+
+    directive: str
+    sources: Sequence[Source]
+    #: Variants that replace this directive in CSP3 browsers. Older browsers
+    #: ignore the variants and still apply this directive.
+    overridden_by: tuple[str, ...] = ()
+
+    def has(self, value: str) -> bool:
+        return any(s.raw.lower() == value for s in self.sources)
+
+    def has_nonce_or_hash(self) -> bool:
+        return any(s.source_type in (SourceType.NONCE, SourceType.HASH) for s in self.sources)
+
+    def finding(self, *, severity: Severity, title: str, description: str, **kwargs) -> Finding:
+        """Build a finding for this directive, capped at MEDIUM when overridden."""
+        if self.overridden_by:
+            names = " and ".join(self.overridden_by)
+            if severity in (Severity.CRITICAL, Severity.HIGH):
+                severity = Severity.MEDIUM
+            title = f"{title} (overridden by {names})"
+            description = (
+                f"{description}\n\nCSP3 browsers apply {names} here instead of "
+                f"{self.directive}, but older browsers ignore {names} and still "
+                f"enforce {self.directive}."
+            )
+        return Finding(
+            severity=severity,
+            title=title,
+            description=description,
+            directive=self.directive,
+            **kwargs,
+        )
+
+
+@dataclass(frozen=True)
 class Policy:
     raw: str
     directives: dict[str, Directive] = field(default_factory=dict)
@@ -237,6 +275,23 @@ class Policy:
 
     def has_directive(self, name: str) -> bool:
         return name.lower() in self.directives
+
+    def source_scopes(self, parent: str, *variants: str) -> list[SourceScope]:
+        """Every distinct source list that can govern *parent* and its variants.
+
+        A ``-elem`` or ``-attr`` directive replaces its parent for that use, so
+        reading only the parent misses what the browser enforces. Variants that
+        merely inherit are omitted, since the parent's entry already covers them.
+        The parent is marked overridden once every variant asked about is explicit.
+        """
+        explicit = tuple(v for v in variants if self.has_directive(v))
+        scopes = []
+        base = self.effective_directive(parent)
+        if base is not None:
+            overridden_by = explicit if len(explicit) == len(variants) else ()
+            scopes.append(SourceScope(parent, base.sources, overridden_by))
+        scopes.extend(SourceScope(v, self.directives[v].sources) for v in explicit)
+        return scopes
 
     def __str__(self) -> str:
         return "; ".join(str(d) for d in self.directives.values())

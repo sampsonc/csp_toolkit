@@ -5,6 +5,21 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+**Upgrade note:** this release closes a false negative, so policies that use `script-src-elem`, `script-src-attr`, `style-src-elem`, or `style-src-attr` may score lower, and CI gates and baselines may report new findings on an unchanged policy. The new result is the accurate one. Each directive is reported and scored separately.
+
+### Fixed
+
+- **`analyze` and `bypass` now evaluate the `-elem` and `-attr` directives.** The script and style checks only resolved `script-src` and `style-src`, but in CSP3 an explicit `script-src-elem` or `script-src-attr` replaces `script-src` for that use. A policy such as `script-src 'self'; script-src-elem 'unsafe-inline' data: https:` could therefore score A+/100 while allowing arbitrary inline script, and the `--fail-on` / `--min-grade` gates, SARIF output, and baselines inherited the error. Inline checks now cover both variants; scheme, `'strict-dynamic'`, broad-host, and bypass-domain checks cover `script-src-elem`. `'unsafe-eval'` is still checked against `script-src` alone, as CSP3 specifies. Reported by [Wandi](https://github.com/User311003).
+- **A wildcard in `script-src-elem` is now HIGH**, matching `script-src`; it was MEDIUM.
+- **Weak `script-src` sources that CSP3 browsers never apply are capped at MEDIUM.** When explicit variants override `script-src` for the use in question, the finding says so and remains only because older browsers still enforce `script-src`. The wildcard check is the exception: an overridden `script-src *` is still HIGH.
+- **The browser extension had the same gap** in its script checks and received the same fix.
+
+### Added
+
+- **`Policy.source_scopes()`** and **`SourceScope`**, which return each distinct source list governing a directive and its variants.
+
 ## [0.9.0] - 2026-09-19
 
 ### Added

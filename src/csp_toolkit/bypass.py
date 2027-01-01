@@ -10,7 +10,7 @@ from pathlib import Path
 
 import httpx
 
-from .models import Finding, Policy, Severity, SourceType
+from .models import Finding, Policy, Severity, SourceScope, SourceType
 from .parser import parse
 
 logger = logging.getLogger(__name__)
@@ -132,10 +132,26 @@ def _domain_matches(source_host: str, db_domain: str) -> bool:
     return False
 
 
-def _get_script_host_sources(policy: Policy) -> list[str]:
-    """Extract all host source values from script-src (with default-src fallback)."""
-    sources = policy.effective_sources("script-src")
-    return [s.raw for s in sources if s.source_type == SourceType.HOST]
+def _script_load_scopes(policy: Policy) -> list[SourceScope]:
+    """Source lists that can govern <script src>, the one CSP3 enforces first."""
+    return sorted(
+        policy.source_scopes("script-src", "script-src-elem"),
+        key=lambda scope: bool(scope.overridden_by),
+    )
+
+
+def _get_script_host_sources(policy: Policy) -> list[tuple[SourceScope, str]]:
+    """Host sources that can load scripts, each with the directive it came from.
+
+    A host listed in both script-src and script-src-elem is returned once, for
+    the directive that governs, so it is neither reported nor probed twice.
+    """
+    hosts: dict[str, tuple[SourceScope, str]] = {}
+    for scope in _script_load_scopes(policy):
+        for source in scope.sources:
+            if source.source_type == SourceType.HOST:
+                hosts.setdefault(source.raw.lower(), (scope, source.raw))
+    return list(hosts.values())
 
 
 # --- Individual bypass checks ---
@@ -147,12 +163,12 @@ def _check_jsonp_bypasses(policy: Policy) -> list[Finding]:
     endpoints_db = _load_jsonp_endpoints()
     hosts = _get_script_host_sources(policy)
 
-    for host in hosts:
+    for scope, host in hosts:
         for db_domain, endpoints in endpoints_db.items():
             if _domain_matches(host, db_domain):
                 for ep in endpoints:
                     findings.append(
-                        Finding(
+                        scope.finding(
                             severity=Severity.HIGH,
                             title=f"JSONP bypass via {db_domain}",
                             description=(
@@ -161,7 +177,6 @@ def _check_jsonp_bypasses(policy: Policy) -> list[Finding]:
                                 f"Notes: {ep['notes']}\n\n"
                                 f"Payload: <script src='https://{db_domain}{ep['path'].replace('CALLBACK', 'alert(document.domain)//')}'></script>"
                             ),
-                            directive="script-src",
                             bypass_type="jsonp",
                         )
                     )
@@ -174,7 +189,7 @@ def _check_cdn_gadgets(policy: Policy) -> list[Finding]:
     gadgets_db = _load_cdn_gadgets()
     hosts = _get_script_host_sources(policy)
 
-    for host in hosts:
+    for scope, host in hosts:
         for db_domain, gadgets in gadgets_db.items():
             if _domain_matches(host, db_domain):
                 for gadget in gadgets:
@@ -183,7 +198,7 @@ def _check_cdn_gadgets(policy: Policy) -> list[Finding]:
                         version_info = f" (versions < {gadget['max_safe_version']})"
 
                     findings.append(
-                        Finding(
+                        scope.finding(
                             severity=Severity.HIGH,
                             title=f"Script gadget: {gadget['library']} on {db_domain}{version_info}",
                             description=(
@@ -193,7 +208,6 @@ def _check_cdn_gadgets(policy: Policy) -> list[Finding]:
                                 f"Payload: {gadget['payload']}\n"
                                 f"Notes: {gadget['notes']}"
                             ),
-                            directive="script-src",
                             bypass_type="cdn_gadget",
                             references=gadget.get("references", []),
                         )
@@ -202,21 +216,21 @@ def _check_cdn_gadgets(policy: Policy) -> list[Finding]:
 
 
 def _check_data_uri_bypass(policy: Policy) -> list[Finding]:
-    """Provide concrete bypass payloads if data: is in script-src."""
-    sources = policy.effective_sources("script-src")
-    if any(s.raw.lower() == "data:" for s in sources):
+    """Provide concrete bypass payloads if data: can load scripts."""
+    for scope in _script_load_scopes(policy):
+        if not scope.has("data:"):
+            continue
         patterns = _load_bypass_patterns()
         pattern = patterns.get("data_uri_script", {})
         payloads = pattern.get("payloads", [])
         return [
-            Finding(
+            scope.finding(
                 severity=Severity.CRITICAL,
                 title="data: URI script injection bypass",
                 description=(
-                    "data: in script-src allows direct script injection.\n\n"
+                    f"data: in {scope.directive} allows direct script injection.\n\n"
                     "Payloads:\n" + "\n".join(f"  {p}" for p in payloads)
                 ),
-                directive="script-src",
                 bypass_type="data_uri",
             )
         ]
@@ -224,21 +238,21 @@ def _check_data_uri_bypass(policy: Policy) -> list[Finding]:
 
 
 def _check_blob_uri_bypass(policy: Policy) -> list[Finding]:
-    """Provide concrete bypass payloads if blob: is in script-src."""
-    sources = policy.effective_sources("script-src")
-    if any(s.raw.lower() == "blob:" for s in sources):
+    """Provide concrete bypass payloads if blob: can load scripts."""
+    for scope in _script_load_scopes(policy):
+        if not scope.has("blob:"):
+            continue
         patterns = _load_bypass_patterns()
         pattern = patterns.get("blob_uri_script", {})
         payloads = pattern.get("payloads", [])
         return [
-            Finding(
+            scope.finding(
                 severity=Severity.HIGH,
                 title="blob: URI script injection bypass",
                 description=(
-                    "blob: in script-src allows blob-based script creation (requires existing JS execution).\n\n"
+                    f"blob: in {scope.directive} allows blob-based script creation (requires existing JS execution).\n\n"
                     "Payloads:\n" + "\n".join(f"  {p}" for p in payloads)
                 ),
-                directive="script-src",
                 bypass_type="blob_uri",
             )
         ]
@@ -338,7 +352,7 @@ def _check_arbitrary_hosting_bypass(policy: Policy) -> list[Finding]:
     findings = []
     hosts = _get_script_host_sources(policy)
 
-    for host in hosts:
+    for scope, host in hosts:
         host_lower = host.lower()
         for prefix in ("https://", "http://"):
             if host_lower.startswith(prefix):
@@ -349,7 +363,7 @@ def _check_arbitrary_hosting_bypass(policy: Policy) -> list[Finding]:
         for domain in _ARBITRARY_HOSTING_DOMAINS:
             if host_lower == domain or host_lower.endswith("." + domain):
                 findings.append(
-                    Finding(
+                    scope.finding(
                         severity=Severity.CRITICAL,
                         title=f"Arbitrary JS hosting on {domain}",
                         description=(
@@ -357,28 +371,26 @@ def _check_arbitrary_hosting_bypass(policy: Policy) -> list[Finding]:
                             f"where anyone can host arbitrary content. An attacker can host malicious "
                             f"JS on this domain and load it via the CSP whitelist."
                         ),
-                        directive="script-src",
                         bypass_type="arbitrary_hosting",
                     )
                 )
                 break  # One finding per host
 
     # Also check wildcard patterns
-    for host in hosts:
+    for scope, host in hosts:
         host_lower = host.lower()
         if host_lower.startswith("*."):
             base = host_lower[2:]
             for domain in _ARBITRARY_HOSTING_DOMAINS:
                 if domain == base or domain.endswith("." + base):
                     findings.append(
-                        Finding(
+                        scope.finding(
                             severity=Severity.CRITICAL,
                             title=f"Wildcard '{host}' covers arbitrary hosting domain {domain}",
                             description=(
-                                f"The wildcard source '{host}' in script-src covers {domain}, "
+                                f"The wildcard source '{host}' in {scope.directive} covers {domain}, "
                                 f"where anyone can host arbitrary content."
                             ),
-                            directive="script-src",
                             bypass_type="arbitrary_hosting",
                         )
                     )
