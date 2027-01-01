@@ -60,6 +60,34 @@ function hasSrc(sources, value) {
   return sources.some(s => s.toLowerCase() === value.toLowerCase());
 }
 
+/**
+ * Every source list that can govern `parent` and its -elem/-attr variants.
+ * Mirrors Policy.source_scopes in the Python package: an explicit variant
+ * replaces its parent, which then only matters to pre-CSP3 browsers.
+ */
+function sourceScopes(directives, parent, ...variants) {
+  const explicit = variants.filter(v => directives[v]);
+  const scopes = [];
+  if (directives[parent] || directives["default-src"]) {
+    const overriddenBy = explicit.length === variants.length ? explicit : [];
+    scopes.push({ directive: parent, sources: effectiveSources(directives, parent), overriddenBy });
+  }
+  for (const v of explicit) scopes.push({ directive: v, sources: directives[v], overriddenBy: [] });
+  return scopes;
+}
+
+function scopeFinding(scope, severity, title) {
+  if (scope.overriddenBy.length) {
+    if (severity === "critical" || severity === "high") severity = "medium";
+    title += ` (overridden by ${scope.overriddenBy.join(" and ")})`;
+  }
+  return { severity, title, directive: scope.directive };
+}
+
+function hasNonceOrHash(sources) {
+  return sources.some(s => /^'(nonce|sha(256|384|512))-/i.test(s));
+}
+
 function analyzeCSP(header, reportOnly = false) {
   const directives = parseCSP(header);
   const findings = [];
@@ -73,40 +101,43 @@ function analyzeCSP(header, reportOnly = false) {
     findings.push({ severity: "critical", title: "No script-src or default-src", directive: null });
   }
 
-  // unsafe-inline in script-src
-  if (hasSrc(scriptSrcs, "'unsafe-inline'")) {
-    const hasNonce = scriptSrcs.some(s => s.match(/^'nonce-/i));
-    const hasHash = scriptSrcs.some(s => s.match(/^'sha(256|384|512)-/i));
-    if (hasNonce || hasHash) {
-      findings.push({ severity: "medium", title: "'unsafe-inline' + nonce/hash (CSP2 downgrade)", directive: "script-src" });
-    } else {
-      findings.push({ severity: "critical", title: "'unsafe-inline' allows inline scripts", directive: "script-src" });
+  const loadScopes = sourceScopes(directives, "script-src", "script-src-elem");
+
+  // unsafe-inline for script elements and event handlers
+  for (const scope of sourceScopes(directives, "script-src", "script-src-elem", "script-src-attr")) {
+    if (!hasSrc(scope.sources, "'unsafe-inline'")) continue;
+    if (!hasNonceOrHash(scope.sources)) {
+      const what = scope.directive === "script-src-attr" ? "inline event handlers" : "inline scripts";
+      findings.push(scopeFinding(scope, "critical", `'unsafe-inline' allows ${what}`));
+    } else if (scope.directive === "script-src") {
+      // Pre-CSP3 browsers ignore -elem/-attr, so the downgrade only exists here.
+      findings.push(scopeFinding(scope, "medium", "'unsafe-inline' + nonce/hash (CSP2 downgrade)"));
     }
   }
 
-  // data: in script-src
-  if (hasSrc(scriptSrcs, "data:")) {
-    findings.push({ severity: "critical", title: "data: URI in script-src", directive: "script-src" });
+  // data:
+  for (const scope of loadScopes) {
+    if (hasSrc(scope.sources, "data:")) {
+      findings.push(scopeFinding(scope, "critical", `data: URI in ${scope.directive}`));
+    }
   }
 
-  // unsafe-eval
+  // unsafe-eval (CSP3 checks eval against script-src only, never -elem/-attr)
   if (hasSrc(scriptSrcs, "'unsafe-eval'")) {
     findings.push({ severity: "high", title: "'unsafe-eval' allows eval()", directive: "script-src" });
   }
 
-  // https: scheme
-  if (hasSrc(scriptSrcs, "https:")) {
-    findings.push({ severity: "high", title: "https: allows any HTTPS origin", directive: "script-src" });
-  }
-
-  // Wildcard
-  if (hasSrc(scriptSrcs, "*")) {
-    findings.push({ severity: "high", title: "Wildcard * in script-src", directive: "script-src" });
-  }
-
-  // blob:
-  if (hasSrc(scriptSrcs, "blob:")) {
-    findings.push({ severity: "high", title: "blob: URI in script-src", directive: "script-src" });
+  // https:, wildcard, blob:
+  for (const scope of loadScopes) {
+    if (hasSrc(scope.sources, "https:")) {
+      findings.push(scopeFinding(scope, "high", "https: allows any HTTPS origin"));
+    }
+    if (hasSrc(scope.sources, "*")) {
+      findings.push(scopeFinding(scope, "high", `Wildcard * in ${scope.directive}`));
+    }
+    if (hasSrc(scope.sources, "blob:")) {
+      findings.push(scopeFinding(scope, "high", `blob: URI in ${scope.directive}`));
+    }
   }
 
   // Missing object-src
@@ -118,11 +149,9 @@ function analyzeCSP(header, reportOnly = false) {
   }
 
   // strict-dynamic without nonce/hash
-  if (hasSrc(scriptSrcs, "'strict-dynamic'")) {
-    const hasNonce = scriptSrcs.some(s => s.match(/^'nonce-/i));
-    const hasHash = scriptSrcs.some(s => s.match(/^'sha(256|384|512)-/i));
-    if (!hasNonce && !hasHash) {
-      findings.push({ severity: "high", title: "'strict-dynamic' without nonce/hash", directive: "script-src" });
+  for (const scope of loadScopes) {
+    if (hasSrc(scope.sources, "'strict-dynamic'") && !hasNonceOrHash(scope.sources)) {
+      findings.push(scopeFinding(scope, "high", "'strict-dynamic' without nonce/hash"));
     }
   }
 
@@ -137,18 +166,16 @@ function analyzeCSP(header, reportOnly = false) {
     findings.push({ severity: "medium", title: "Missing frame-ancestors", directive: null });
   }
 
-  // Broad domains
-  for (const src of scriptSrcs) {
-    if (BROAD_DOMAINS.has(src.toLowerCase())) {
-      findings.push({ severity: "medium", title: `Broad domain: ${src}`, directive: "script-src" });
-    }
-  }
-
-  // Arbitrary hosting
-  for (const src of scriptSrcs) {
-    const host = src.toLowerCase().replace(/^https?:\/\//, "").split(":")[0];
-    if (ARBITRARY_HOSTING.has(host)) {
-      findings.push({ severity: "critical", title: `Arbitrary hosting: ${host}`, directive: "script-src" });
+  // Broad domains and arbitrary hosting
+  for (const scope of loadScopes) {
+    for (const src of scope.sources) {
+      if (BROAD_DOMAINS.has(src.toLowerCase())) {
+        findings.push(scopeFinding(scope, "medium", `Broad domain: ${src}`));
+      }
+      const host = src.toLowerCase().replace(/^https?:\/\//, "").split(":")[0];
+      if (ARBITRARY_HOSTING.has(host)) {
+        findings.push(scopeFinding(scope, "critical", `Arbitrary hosting: ${host}`));
+      }
     }
   }
 
