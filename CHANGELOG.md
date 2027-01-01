@@ -5,7 +5,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.10.0] - 2027-01-01
 
 **Upgrade note:** this release closes a false negative, so policies that use `script-src-elem`, `script-src-attr`, `style-src-elem`, or `style-src-attr` may score lower, and CI gates and baselines may report new findings on an unchanged policy. The new result is the accurate one. Each directive is reported and scored separately.
 
