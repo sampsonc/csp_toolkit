@@ -1,13 +1,14 @@
 site_name: csp-toolkit
 site_description: >-
   Content Security Policy analysis, bypass detection, and CI gating.
-  21 weakness checks with A+ to F grading, 79 known bypass domains, SARIF output.
+  29 weakness checks with A+ to F grading, 49 known bypass domains, SARIF output.
 site_url: https://sampsonc.github.io/csp_toolkit/
 repo_url: https://github.com/sampsonc/csp_toolkit
 repo_name: sampsonc/csp_toolkit
 edit_uri: ""
 
-# docs/ is generated from README.md by tools/build_docs.py — edit the README, not these files.
+# docs/*.md outside docs/manual/ is generated from README.md by tools/build_docs.py.
+# Edit the README for those pages. Edit docs/manual/ by hand for the user manual.
 docs_dir: docs
 
 theme:
@@ -38,14 +39,24 @@ theme:
 
 nav:
   - Home: index.md
-  - CLI:
+  - Manual:
+      - Overview: manual/index.md
+      - Getting started: manual/getting-started.md
+      - Concepts: manual/concepts.md
+      - CLI reference: manual/cli.md
+      - Weakness checks: manual/checks.md
+      - Bypass database: manual/bypass.md
+      - Generating and repairing: manual/generating.md
+      - Active probes: manual/probes.md
+      - CI integration: manual/ci.md
+      - Python library: manual/library.md
+      - Recipes and FAQ: manual/recipes.md
+  - Quick reference:
       - Analysis: cli/analysis.md
       - Live targets: cli/live-targets.md
       - Generation and repair: cli/generation.md
       - Active probes: cli/probes.md
-  - CI:
       - GitHub Action: ci/github-action.md
-  - Reference:
       - Library usage: library.md
       - Analyzer checks: checks.md
       - Bypass database: bypass-database.md

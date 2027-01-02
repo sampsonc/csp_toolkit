@@ -137,7 +137,7 @@ directive / subject, never message text), so rewording a finding does not invali
 - **Core Library**: `src/csp_toolkit/__init__.py`
 - **Tests**: `tests/` (pytest structure)
 - **Documentation**: `README.md` (canonical), `CHANGELOG.md`, `SECURITY.md`, `ROADMAP.md`
-- **Docs site**: `docs/` is GENERATED from `README.md` by `tools/build_docs.py` — never edit `docs/*.md` by hand; edit the README and re-run the script (CI enforces this with `--check`)
+- **Docs site**: short reference pages in `docs/` (except `docs/manual/`) are GENERATED from `README.md` by `tools/build_docs.py` — edit the README and re-run the script. The user manual in `docs/manual/` is hand-written; update the page that covers the module you changed (see README "Keeping the manual current"). CI runs `python tools/build_docs.py --check` and `mkdocs build --strict`.
 - **GitHub Action**: `action.yml`
 - **Browser Extension**: `browser-extension/`
 - **Nuclei Templates**: `nuclei-templates/`
