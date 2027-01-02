@@ -600,27 +600,6 @@ def _check_missing_trusted_types(policy: Policy) -> list[Finding]:
     return []
 
 
-def _check_missing_navigate_to(policy: Policy) -> list[Finding]:
-    """Missing navigate-to — no navigation restrictions."""
-    if not policy.has_directive("navigate-to"):
-        return [
-            Finding(
-                severity=Severity.INFO,
-                title="Missing navigate-to — page navigation is unrestricted",
-                description=(
-                    "Without navigate-to, the page can navigate to any URL via links, "
-                    "form submissions, window.location, or meta refresh. The navigate-to "
-                    "directive restricts allowed navigation targets. Note: limited browser "
-                    "support as of 2025."
-                ),
-                references=[
-                    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/navigate-to"
-                ],
-            )
-        ]
-    return []
-
-
 def _check_worker_src_fallback(policy: Policy) -> list[Finding]:
     """Missing worker-src inherits a broader source list than script-src allows.
 
@@ -722,7 +701,6 @@ CHECKS: tuple[tuple[str, object], ...] = (
     ("ip-address-source", _check_ip_address_sources),
     ("data-uri-non-script", _check_data_uri_in_non_script),
     ("missing-trusted-types", _check_missing_trusted_types),
-    ("missing-navigate-to", _check_missing_navigate_to),
     ("missing-worker-src", _check_worker_src_fallback),
     ("meta-ignored-directives", _check_meta_ignored_directives),
 )

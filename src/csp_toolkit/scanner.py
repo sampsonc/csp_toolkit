@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from .analyzer import analyze, score_policy
 from .bypass import find_bypasses
+from .effective import policy_in_force
 from .fetcher import fetch_csp
 from .models import Severity
 
@@ -53,7 +54,8 @@ def scan_url(url: str, *, timeout: float = 10.0, verify_ssl: bool = True) -> Sca
             error=str(e),
         )
 
-    if not result.policies:
+    policy = policy_in_force(result.policies)
+    if policy is None:
         return ScanResult(
             url=url,
             final_url=result.final_url,
@@ -70,9 +72,6 @@ def scan_url(url: str, *, timeout: float = 10.0, verify_ssl: bool = True) -> Sca
             csp_raw="",
         )
 
-    # Use the first enforced policy, or first report-only if no enforced
-    enforced = [p for p in result.policies if not p.report_only]
-    policy = enforced[0] if enforced else result.policies[0]
     mode = "enforced" if not policy.report_only else "report-only"
 
     findings = analyze(policy)

@@ -283,17 +283,9 @@ class TestMissingTrustedTypes:
         assert tt == []
 
 
-class TestMissingNavigateTo:
-    def test_triggers(self):
-        findings = analyze_header("script-src 'self'")
-        nav = [f for f in findings if "navigate-to" in f.title.lower()]
-        assert len(nav) == 1
-        assert nav[0].severity == Severity.INFO
-
-    def test_not_triggered_when_present(self):
-        findings = analyze_header("script-src 'self'; navigate-to 'self'")
-        nav = [f for f in findings if "navigate-to" in f.title.lower()]
-        assert nav == []
+def test_navigate_to_is_not_recommended():
+    """navigate-to was removed from the CSP specification."""
+    assert not any("navigate-to" in f.title for f in analyze_header("script-src 'self'"))
 
 
 class TestScorePolicy:

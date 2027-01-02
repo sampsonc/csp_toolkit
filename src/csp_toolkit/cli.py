@@ -7,6 +7,7 @@ import sys
 
 import click
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 from rich.text import Text
 
@@ -900,7 +901,8 @@ def scan(
         click.echo("Error: provide URLs as arguments or via --file", err=True)
         sys.exit(1)
 
-    console.print(f"[bold]Scanning {len(url_list)} URLs...[/bold]\n")
+    if fmt == "table":
+        console.print(f"[bold]Scanning {len(url_list)} URLs...[/bold]\n")
 
     results = scan_urls(url_list, timeout=timeout, verify_ssl=not no_verify_ssl)
 
@@ -1092,7 +1094,8 @@ def subdomains(domain: str, prefixes: str | None, fmt: str, no_verify_ssl: bool,
     """
     prefix_list = prefixes.split(",") if prefixes else None
 
-    console.print(f"[bold]Checking subdomains of {domain}...[/bold]\n")
+    if fmt == "table":
+        console.print(f"[bold]Checking subdomains of {domain}...[/bold]\n")
 
     results = check_subdomains(
         domain,
@@ -1101,7 +1104,7 @@ def subdomains(domain: str, prefixes: str | None, fmt: str, no_verify_ssl: bool,
         verify_ssl=not no_verify_ssl,
     )
 
-    if not results:
+    if not results and fmt == "table":
         console.print("[yellow]No reachable subdomains found.[/yellow]")
         return
 
@@ -1203,11 +1206,17 @@ def monitor(urls: tuple[str, ...], file_path: str | None, timeout: float):
     results = check_evolution(url_list, timeout=timeout)
 
     for snap, alert in results:
-        if alert is None:
-            console.print(f"[red]Error checking {snap.url}[/red]")
+        if snap.error is not None:
+            console.print(f"[red]Error checking {snap.url}:[/red] {escape(snap.error)}")
             continue
 
         grade_color = _GRADE_COLORS.get(snap.grade, "white")
+
+        if alert is None:
+            console.print(
+                f"[dim]No change[/dim] {snap.url}: [{grade_color}]{snap.grade} ({snap.score})[/{grade_color}]"
+            )
+            continue
 
         if alert.alert_type == "new" and alert.old_snapshot is alert.new_snapshot:
             console.print(
@@ -1234,10 +1243,15 @@ def monitor(urls: tuple[str, ...], file_path: str | None, timeout: float):
             console.print(
                 f"[yellow]CHANGED[/yellow] {snap.url}: {old.grade}({old.score}) → [{grade_color}]{snap.grade}({snap.score})[/{grade_color}]"
             )
-        else:
+        elif alert.alert_type == "new":
             console.print(
-                f"[dim]No change[/dim] {snap.url}: [{grade_color}]{snap.grade} ({snap.score})[/{grade_color}]"
+                f"[bold green]CSP ADDED[/bold green] {snap.url}: [{grade_color}]{snap.grade} ({snap.score})[/{grade_color}]"
             )
+
+        old = alert.old_snapshot
+        if old.csp_raw and snap.csp_raw and old.report_only != snap.report_only:
+            mode = "Report-Only (not enforced)" if snap.report_only else "enforced"
+            console.print(f"    policy is now {mode}")
 
 
 @main.command("history")
