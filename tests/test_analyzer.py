@@ -25,10 +25,12 @@ class TestAnalyzeCleanPolicy:
         severe = [f for f in findings if f.severity in (Severity.CRITICAL, Severity.HIGH)]
         assert severe == [], f"Unexpected severe findings: {severe}"
 
-    def test_empty_policy_no_findings(self):
+    def test_empty_policy_reports_unrestricted_scripts(self):
         p = parse("")
         findings = analyze(p)
-        assert findings == []
+        assert findings
+        assert any(f.severity == Severity.CRITICAL for f in findings)
+        assert any("No script-src or default-src" in f.title for f in findings)
 
 
 class TestMissingScriptSrcAndDefaultSrc:
@@ -315,11 +317,11 @@ class TestScorePolicy:
         assert grade in ("D", "F")
         assert score < 50
 
-    def test_empty_policy_perfect(self):
+    def test_empty_policy_fails_closed(self):
         p = parse("")
         grade, score = score_policy(p)
-        assert grade == "A+"
-        assert score == 100
+        assert grade == "F"
+        assert score < 50
 
     def test_moderate_policy_mid_score(self):
         p = parse(

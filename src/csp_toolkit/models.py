@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import re
 from collections.abc import Sequence
@@ -114,6 +116,27 @@ FALLBACK_CHAINS: dict[str, tuple[str, ...]] = {
 
 _NONCE_RE = re.compile(r"^'nonce-[A-Za-z0-9+/=_-]+'$")
 _HASH_RE = re.compile(r"^'sha(256|384|512)-[A-Za-z0-9+/=]+'$")
+_HASH_DIGEST_LENGTHS = {"256": 32, "384": 48, "512": 64}
+
+
+def _is_valid_hash_source(raw: str) -> bool:
+    """True when *raw* is a hash-source whose digest length matches the algorithm.
+
+    Browsers ignore a hash-source that is not valid base64 or whose decoded
+    length is not 32/48/64 bytes for sha256/sha384/sha512. Treating those
+    tokens as hashes would hide missing-nonce and unsafe-inline findings.
+    """
+    match = _HASH_RE.match(raw)
+    if match is None:
+        return False
+    expected = _HASH_DIGEST_LENGTHS[match.group(1)]
+    value = raw.split("-", 1)[1][:-1]
+    padded = value + ("=" * ((4 - len(value) % 4) % 4))
+    try:
+        digest = base64.b64decode(padded, validate=True)
+    except (binascii.Error, ValueError):
+        return False
+    return len(digest) == expected
 
 
 def classify_source(raw: str) -> SourceType:
@@ -128,7 +151,7 @@ def classify_source(raw: str) -> SourceType:
         return SourceType.SCHEME
     if _NONCE_RE.match(raw):
         return SourceType.NONCE
-    if _HASH_RE.match(raw):
+    if _is_valid_hash_source(raw):
         return SourceType.HASH
     return SourceType.HOST
 

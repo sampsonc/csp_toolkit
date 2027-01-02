@@ -8,9 +8,6 @@ from .parser import parse
 
 def analyze(policy: Policy) -> list[Finding]:
     """Run all weakness checks against a policy and return findings sorted by severity."""
-    if not policy.directives:
-        return []
-
     findings: list[Finding] = []
     for check_id, check in CHECKS:
         for finding in check(policy):
@@ -30,8 +27,29 @@ def analyze(policy: Policy) -> list[Finding]:
 
 
 def analyze_header(header: str, report_only: bool = False) -> list[Finding]:
-    """Convenience: parse a raw CSP header string and analyze it."""
-    return analyze(parse(header, report_only=report_only))
+    """Convenience: parse a raw CSP header string and analyze it.
+
+    A comma-separated policy list is analyzed as separate policies, matching
+    how browsers treat a combined header field. Findings from every policy
+    are returned together.
+    """
+    from .parser import parse_list
+
+    policies = parse_list(header, report_only=report_only)
+    if not policies:
+        return analyze(parse(header, report_only=report_only))
+    findings: list[Finding] = []
+    for policy in policies:
+        findings.extend(analyze(policy))
+    severity_order = {
+        Severity.CRITICAL: 0,
+        Severity.HIGH: 1,
+        Severity.MEDIUM: 2,
+        Severity.LOW: 3,
+        Severity.INFO: 4,
+    }
+    findings.sort(key=lambda f: severity_order[f.severity])
+    return findings
 
 
 _SEVERITY_WEIGHTS = {
@@ -76,23 +94,27 @@ _SCRIPT_LOAD_DIRECTIVES = ("script-src", "script-src-elem", "default-src")
 
 
 def _check_missing_script_src_and_default_src(policy: Policy) -> list[Finding]:
-    """No script-src and no default-src means scripts are unrestricted."""
-    if not policy.has_directive("script-src") and not policy.has_directive("default-src"):
-        if policy.directives:  # Only flag if the policy has *some* directives
-            return [
-                Finding(
-                    severity=Severity.CRITICAL,
-                    title="No script-src or default-src — scripts are unrestricted",
-                    description=(
-                        "Without script-src or default-src, there are no restrictions on "
-                        "script loading. Any origin can serve JavaScript to this page."
-                    ),
-                    references=[
-                        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src"
-                    ],
-                )
-            ]
-    return []
+    """No script-src, script-src-elem, or default-src means script loads are unrestricted."""
+    if (
+        policy.has_directive("script-src")
+        or policy.has_directive("script-src-elem")
+        or policy.has_directive("default-src")
+    ):
+        return []
+    return [
+        Finding(
+            severity=Severity.CRITICAL,
+            title="No script-src or default-src — scripts are unrestricted",
+            description=(
+                "Without script-src, script-src-elem, or default-src, there are no "
+                "restrictions on script loading. Any origin can serve JavaScript to "
+                "this page."
+            ),
+            references=[
+                "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src"
+            ],
+        )
+    ]
 
 
 _INLINE_TITLES = {
@@ -241,8 +263,9 @@ def _check_missing_object_src(policy: Policy) -> list[Finding]:
                 ),
             )
         ]
-    # Also flag if object-src is not 'none'
-    if not effective.has_source("'none'"):
+    # 'none' matches nothing; any other source still allows that load. A list
+    # such as "'none' 'self'" is therefore not locked down.
+    if not effective.sources or any(s.raw.lower() != "'none'" for s in effective.sources):
         return [
             Finding(
                 severity=Severity.MEDIUM,

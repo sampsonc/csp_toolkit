@@ -5,6 +5,18 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **An empty policy no longer grades A+ or passes CI gates.** `analyze` returned no findings for a policy with no directives, so `score_policy` reported A+ (100) and `--fail-on` / `--min-grade` exited 0. An empty policy is unrestricted, so it is now analyzed like any other missing-directive policy and grades F.
+- **The bypass finder treats `https:` and `*` in script sources as allowing every database host.** JSONP, CDN gadget, and arbitrary-hosting checks only looked at host sources, so `script-src https:` or `script-src *` reported none of those bypasses.
+- **`auto --auto-nonce` uses one nonce for scripts and styles, and the CLI prints that nonce on `<style>` tags.** Scripts and styles previously received different nonces, while the CLI told the user to put the script nonce on both.
+- **`object-src 'none' 'self'` is no longer treated as locked down.** `'none'` matches nothing; any other source still allows that load. A mixed list is reported as object-src not being `'none'`.
+- **Comma-separated CSP policies are parsed as separate policies.** A combined header value was tokenized as one policy, so sources such as `'none',` and `script-src` were treated as hosts. `fetch` and `analyze` now expose each policy; `parse()` returns their intersection, which is what a browser enforces.
+- **Invalid hash-sources are not treated as hashes.** A token such as `'sha256-abc'` is ignored by browsers because the digest length is wrong. It no longer downgrades `'unsafe-inline'` or satisfies `'strict-dynamic'`.
+- **`script-src-elem` alone is not reported as unrestricted script loads.** The missing-script-src check ignored `script-src-elem`, so `script-src-elem 'none'` was flagged CRITICAL even though `<script>` elements were blocked.
+
 ## [0.10.0] - 2027-01-01
 
 **Upgrade note:** this release closes a false negative, so policies that use `script-src-elem`, `script-src-attr`, `style-src-elem`, or `style-src-attr` may score lower, and CI gates and baselines may report new findings on an unchanged policy. The new result is the accurate one. Each directive is reported and scored separately.

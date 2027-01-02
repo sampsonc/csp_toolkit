@@ -36,9 +36,16 @@ class TestClassifySource:
         assert classify_source("'nonce-YWJj_MTIz-'") == SourceType.NONCE
 
     def test_hash(self):
-        assert classify_source("'sha256-abc123def456'") == SourceType.HASH
-        assert classify_source("'sha384-abc123def456'") == SourceType.HASH
-        assert classify_source("'sha512-abc123def456'") == SourceType.HASH
+        import base64
+        import hashlib
+
+        sha256 = base64.b64encode(hashlib.sha256(b"csp-toolkit").digest()).decode()
+        sha384 = base64.b64encode(hashlib.sha384(b"csp-toolkit").digest()).decode()
+        sha512 = base64.b64encode(hashlib.sha512(b"csp-toolkit").digest()).decode()
+        assert classify_source(f"'sha256-{sha256}'") == SourceType.HASH
+        assert classify_source(f"'sha384-{sha384}'") == SourceType.HASH
+        assert classify_source(f"'sha512-{sha512}'") == SourceType.HASH
+        assert classify_source("'sha256-abc123def456'") == SourceType.HOST
 
     def test_host(self):
         assert classify_source("example.com") == SourceType.HOST

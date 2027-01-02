@@ -23,7 +23,7 @@ from .models import (
     Source,
     SourceType,
 )
-from .parser import parse, parse_meta
+from .parser import parse, parse_list, parse_meta
 from .probes import (
     HeaderInjectionResult,
     NonceReuseResult,
@@ -90,6 +90,7 @@ __all__ = [
     "NonceReuseResult",
     "NonceReuseStatus",
     "parse",
+    "parse_list",
     "parse_meta",
     "parse_violations_json",
     "Policy",

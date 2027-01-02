@@ -64,7 +64,9 @@ class TestParse:
         assert d.sources[0].source_type == SourceType.NONCE
 
     def test_hash_source(self):
-        p = parse("script-src 'sha256-abcdef123456'")
+        # SHA-256("") — a real digest, not a short placeholder.
+        digest = "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="
+        p = parse(f"script-src 'sha256-{digest}'")
         d = p.directives["script-src"]
         assert d.sources[0].source_type == SourceType.HASH
 
