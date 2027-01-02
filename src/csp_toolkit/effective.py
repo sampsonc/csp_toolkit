@@ -281,6 +281,7 @@ def combine_policies(policies: list[Policy]) -> tuple[Policy, list[str]]:
         report_only=False,
         delivery="meta" if all(p.delivery == "meta" for p in policies) else "header",
         ignored_directives=tuple(sorted(ignored)),
+        duplicate_directives=tuple(d for p in policies for d in p.duplicate_directives),
     )
     return combined, warnings
 

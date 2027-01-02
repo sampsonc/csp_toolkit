@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from .models import Directive, Policy
 
 
@@ -25,6 +27,7 @@ def _parse_one(header: str, report_only: bool = False) -> Policy:
         return Policy(raw=header, directives={}, report_only=report_only)
 
     directives: dict[str, Directive] = {}
+    duplicates: list[Directive] = []
 
     for raw_directive in header.split(";"):
         raw_directive = raw_directive.strip()
@@ -39,10 +42,18 @@ def _parse_one(header: str, report_only: bool = False) -> Policy:
         sources = tokens[1:]
 
         # Per spec, duplicate directives are ignored (first one wins)
-        if name not in directives:
-            directives[name] = Directive.from_tokens(name, sources)
+        directive = Directive.from_tokens(name, sources)
+        if name in directives:
+            duplicates.append(directive)
+        else:
+            directives[name] = directive
 
-    return Policy(raw=header, directives=directives, report_only=report_only)
+    return Policy(
+        raw=header,
+        directives=directives,
+        report_only=report_only,
+        duplicate_directives=tuple(duplicates),
+    )
 
 
 def parse_list(header: str, report_only: bool = False) -> list[Policy]:
@@ -73,21 +84,12 @@ def parse(header: str, report_only: bool = False) -> Policy:
     if not policies:
         return Policy(raw=stripped, directives={}, report_only=report_only)
     if len(policies) == 1:
-        policy = policies[0]
-        return Policy(
-            raw=stripped,
-            directives=policy.directives,
-            report_only=report_only,
-        )
+        return replace(policies[0], raw=stripped)
 
     from .effective import combine_policies
 
     combined, _warnings = combine_policies(policies)
-    return Policy(
-        raw=stripped,
-        directives=combined.directives,
-        report_only=report_only,
-    )
+    return replace(combined, raw=stripped, report_only=report_only)
 
 
 #: Directives the UA ignores when a policy is delivered via <meta http-equiv>.
@@ -106,19 +108,10 @@ def parse_meta(content: str) -> Policy:
     policy = parse(content, report_only=False)
 
     ignored = sorted(n for n in policy.directives if n in META_IGNORED_DIRECTIVES)
-    if not ignored:
-        return Policy(
-            raw=policy.raw,
-            directives=policy.directives,
-            report_only=False,
-            delivery="meta",
-        )
-
     kept = {n: d for n, d in policy.directives.items() if n not in META_IGNORED_DIRECTIVES}
-    return Policy(
-        raw=policy.raw,
+    return replace(
+        policy,
         directives=kept,
-        report_only=False,
         delivery="meta",
         ignored_directives=tuple(ignored),
     )

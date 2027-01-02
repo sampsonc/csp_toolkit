@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-**Upgrade note:** `scan`, `subdomains`, and `monitor` grade all enforced policies together, so sites that send more than one may get a different grade. `monitor` may report one change for those sites on its first run after upgrading.
+**Upgrade note:** `scan`, `subdomains`, and `monitor` grade all enforced policies together, so sites that send more than one may get a different grade. `monitor` may report one change for those sites on its first run after upgrading. `analyze` now scores mistakes in how a policy is written, so policies with typos may grade lower and CI gates and baselines may report new findings.
+
+### Added
+
+- **Policy linting.** Browsers skip what they cannot parse without any visible failure, so these mistakes used to go unnoticed. Six new checks (29 total) report them: `unknown-directive`, `missing-semicolon`, `unquoted-keyword`, `invalid-source`, `none-with-other-sources`, and `duplicate-directive`. Mistakes that change what the browser enforces are MEDIUM. Harmless ones, such as an identical duplicate, are INFO. The browser extension does not include these checks yet.
+- **`Policy.duplicate_directives`**, the repeated directives browsers ignore.
 
 ### Fixed
 
