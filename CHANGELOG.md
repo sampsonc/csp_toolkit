@@ -5,6 +5,32 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+**Upgrade note:** `bypass` results change on unchanged policies. Sources with a path are now checked, which adds findings, and entries that no longer work are gone, which removes some. Grades do not change.
+
+### Fixed
+
+- **`bypass` checks sources that include a path.** `https://cdnjs.cloudflare.com/ajax/libs/`, and even `https://cdnjs.cloudflare.com/`, reported nothing. A source is now reported when its path still allows a known endpoint or gadget. One pinned to a single safe file, such as a patched jQuery version, is not.
+- **`*.example.com` no longer matches `example.com` in `bypass`**, as CSP specifies.
+- **Sources on a non-default port no longer match database entries**, which are all served on the default port.
+- **Seven database entries had outdated URLs** and now use working ones: `api.bing.com`, `api.github.com`, `vimeo.com`, `public-api.wordpress.com`, `clients6.google.com`, `static.hotjar.com`, and `www.gstatic.com`. The SoundCloud entry moved from `api.soundcloud.com` to `soundcloud.com`.
+
+### Added
+
+- **`tools/check_bypass_db.py --missing`** checks only entries with no recorded result.
+
+### Removed
+
+- **Bypass entries that browsers can no longer use.** Each was checked on 2027-01-02:
+  - Hosts no longer in DNS: `tiles.pinterest.com`, `uss.yahoo.com`.
+  - Endpoints that return an error: `accounts.google.com`, `api.twitter.com`, `api.vimeo.com`, `player.vimeo.com`, `buttons.reddit.com`, `gdata.youtube.com`, `stats.wp.com`, `www.linkedin.com`.
+  - Responses browsers will not run as a script: `api.openstreetmap.org`, `api.wordpress.com`, `embed.spotify.com`, `open.spotify.com`, `translate.googleapis.com`, `www.facebook.com`, `www.reddit.com`, `www.youtube.com`, `raw.githubusercontent.com`, `gist.githubusercontent.com`.
+  - Callback ignored: `cdn.syndication.twimg.com`, `oembed.com`.
+  - Redirects to another host, which CSP checks separately: `api.instagram.com`, `publish.twitter.com`, `cdn.rawgit.com`, and the `/jsapi` endpoint on `www.google.com`.
+  - Service shut down: `rawgit.com`.
+- **Hosts that only serve a fixed script an attacker cannot control.** They were reported as HIGH JSONP bypasses: `js.stripe.com`, `www.google-analytics.com`, `connect.facebook.net`, `platform.twitter.com`, `platform.linkedin.com`, and `player.twitch.tv`.
+
 ## [0.12.0] - 2027-01-01
 
 **Upgrade note:** policies that let an attacker run any script now grade D at best, so CI gates that use `--min-grade` may start failing. For example, `script-src https:` with everything else locked down drops from B to D. Findings and `--fail-on` gates do not change.

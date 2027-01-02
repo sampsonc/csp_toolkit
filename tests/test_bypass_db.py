@@ -73,7 +73,7 @@ def test_no_answer_is_unreachable():
 
 def test_targets_are_concrete_and_unique():
     targets = db.build_targets()
-    assert len({t.key for t in targets}) == len(targets) == 100
+    assert len({t.key for t in targets}) == len(targets) > 0
     assert not [t.url for t in targets if "*" in t.url or "CALLBACK" in t.url]
 
 
@@ -84,6 +84,8 @@ def test_merge_keeps_last_verified_date():
         "a": {"checked": "2027-01-01", "status": "unreachable", "verified": "2026-12-01"},
         "b": {"checked": "2027-01-01", "status": "live", "verified": "2027-01-01"},
     }
+    kept = db.merge({**previous, "gone": {}}, {"b": ("live", "")}, "2027-01-01", {"a", "b"})
+    assert kept["a"] == previous["a"] and set(kept) == {"a", "b"}
     assert "`a`: live → unreachable" in db.report(previous, results, "2027-01-01")
 
 

@@ -23,8 +23,12 @@ class TestDomainMatches:
         assert _domain_matches("*.googleapis.com", "maps.googleapis.com")
         assert _domain_matches("*.googleapis.com", "ajax.googleapis.com")
 
-    def test_wildcard_matches_base(self):
-        assert _domain_matches("*.googleapis.com", "googleapis.com")
+    def test_wildcard_does_not_match_base(self):
+        """CSP: *.example.com matches subdomains only."""
+        assert not _domain_matches("*.googleapis.com", "googleapis.com")
+
+    def test_nonstandard_port_does_not_match(self):
+        assert not _domain_matches("accounts.google.com:8443", "accounts.google.com")
 
     def test_no_match(self):
         assert not _domain_matches("example.com", "other.com")
@@ -42,7 +46,7 @@ class TestDomainMatches:
 
 class TestCheckDomainJsonp:
     def test_known_domain(self):
-        results = check_domain_jsonp("accounts.google.com")
+        results = check_domain_jsonp("graph.facebook.com")
         assert len(results) >= 1
         assert any("callback" in ep["path"].lower() for ep in results)
 
@@ -69,7 +73,7 @@ class TestJsonpBypasses:
         assert len(jsonp) >= 1
 
     def test_exact_google_domain(self):
-        findings = find_bypasses_header("script-src 'self' accounts.google.com")
+        findings = find_bypasses_header("script-src 'self' graph.facebook.com")
         jsonp = [f for f in findings if f.bypass_type == "jsonp"]
         assert len(jsonp) >= 1
 
@@ -165,8 +169,13 @@ class TestCsp2DowngradeBypasses:
 
 
 class TestArbitraryHostingBypasses:
-    def test_raw_github(self):
-        findings = find_bypasses_header("script-src 'self' raw.githubusercontent.com")
+    def test_raw_github_is_not_a_bypass(self):
+        """Served as text/plain with nosniff, so browsers do not run it."""
+        policy = "script-src raw.githubusercontent.com; base-uri 'none'; form-action 'none'"
+        assert find_bypasses_header(policy) == []
+
+    def test_open_hosting(self):
+        findings = find_bypasses_header("script-src 'self' surge.sh")
         arb = [f for f in findings if f.bypass_type == "arbitrary_hosting"]
         assert len(arb) >= 1
         assert arb[0].severity == Severity.CRITICAL

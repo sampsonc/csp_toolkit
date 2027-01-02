@@ -84,7 +84,9 @@ def test_same_checks_score_and_grade():
 
 
 def test_arbitrary_hosting_is_shown_but_not_scored():
-    policy = "script-src https://*.pages.dev" + LOCKED
+    policy = (
+        "script-src https://*.pages.dev https://me.pages.dev/x/ https://codepen.io/me/" + LOCKED
+    )
     [[score, scored]] = run_js(
         "input.map(p => { const r = analyzeCSP(p); return [r.score, "
         "r.findings.filter(f => f.check === 'arbitrary-hosting').map(f => f.scored)]; })",
