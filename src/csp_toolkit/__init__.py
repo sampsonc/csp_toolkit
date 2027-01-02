@@ -35,7 +35,14 @@ from .probes import (
 )
 from .scanner import ScanResult, scan_url, scan_urls
 from .subdomain import SubdomainResult, check_subdomains
-from .tracker import EvolutionAlert, Snapshot, check_evolution, take_snapshot
+from .tracker import (
+    EvolutionAlert,
+    Snapshot,
+    check_evolution,
+    evolution_status,
+    evolution_to_json,
+    take_snapshot,
+)
 from .violations import (
     build_patched_csp,
     group_violations,
@@ -56,6 +63,8 @@ __all__ = [
     "check_domain_gadgets",
     "check_domain_jsonp",
     "check_evolution",
+    "evolution_status",
+    "evolution_to_json",
     "check_header_injection",
     "check_subdomains",
     "CHECKS",

@@ -31,7 +31,14 @@ from .probes import (
     check_header_injection,
     detect_nonce_reuse,
 )
-from .tracker import check_evolution, load_history
+from .tracker import (
+    EvolutionAlert,
+    Snapshot,
+    check_evolution,
+    evolution_status,
+    evolution_to_json,
+    load_history,
+)
 from .output import (
     format_explanation,
     format_harden_result,
@@ -881,8 +888,29 @@ def generate(preset: str, add_source: tuple[str, ...], fmt: str, nonce: str | No
 @click.option("--format", "-o", "fmt", type=click.Choice(["table", "csv", "json"]), default="table")
 @click.option("--no-verify-ssl", is_flag=True, help="Skip SSL certificate verification")
 @click.option("--timeout", type=float, default=10.0, help="HTTP timeout per request (seconds)")
+@click.option(
+    "--concurrency",
+    "-c",
+    type=click.IntRange(1, 50),
+    default=5,
+    show_default=True,
+    help="Hosts to scan at once. Each host only gets one request at a time.",
+)
+@click.option(
+    "--host-delay",
+    type=click.FloatRange(min=0),
+    default=0.0,
+    show_default=True,
+    help="Seconds to wait between requests to the same host",
+)
 def scan(
-    urls: tuple[str, ...], file_path: str | None, fmt: str, no_verify_ssl: bool, timeout: float
+    urls: tuple[str, ...],
+    file_path: str | None,
+    fmt: str,
+    no_verify_ssl: bool,
+    timeout: float,
+    concurrency: int,
+    host_delay: float,
 ):
     """Scan multiple URLs and rank by CSP weakness.
 
@@ -904,7 +932,13 @@ def scan(
     if fmt == "table":
         console.print(f"[bold]Scanning {len(url_list)} URLs...[/bold]\n")
 
-    results = scan_urls(url_list, timeout=timeout, verify_ssl=not no_verify_ssl)
+    results = scan_urls(
+        url_list,
+        timeout=timeout,
+        verify_ssl=not no_verify_ssl,
+        concurrency=concurrency,
+        host_delay=host_delay,
+    )
 
     if fmt == "csv":
         click.echo(results_to_csv(results))
@@ -1186,7 +1220,15 @@ def subdomains(domain: str, prefixes: str | None, fmt: str, no_verify_ssl: bool,
 @click.argument("urls", nargs=-1)
 @click.option("--file", "-f", "file_path", help="Read URLs from file (one per line)")
 @click.option("--timeout", type=float, default=10.0)
-def monitor(urls: tuple[str, ...], file_path: str | None, timeout: float):
+@click.option("--format", "-o", "fmt", type=click.Choice(["table", "json"]), default="table")
+@click.option(
+    "--fail-on-weakened",
+    is_flag=True,
+    help="Exit 3 if an enforced policy got weaker or was removed, or 1 if a URL could not be checked",
+)
+def monitor(
+    urls: tuple[str, ...], file_path: str | None, timeout: float, fmt: str, fail_on_weakened: bool
+):
     """Track CSP changes over time. Run periodically to detect policy evolution.
 
     Stores snapshots in ~/.csp-toolkit/snapshots/ and alerts on changes.
@@ -1205,6 +1247,19 @@ def monitor(urls: tuple[str, ...], file_path: str | None, timeout: float):
 
     results = check_evolution(url_list, timeout=timeout)
 
+    if fmt == "json":
+        click.echo(evolution_to_json(results))
+    else:
+        _print_evolution(results)
+
+    if fail_on_weakened:
+        if any(alert is not None and alert.is_regression for _, alert in results):
+            sys.exit(GATE_EXIT_CODE)
+        if any(evolution_status(snap, alert) == "error" for snap, alert in results):
+            sys.exit(1)
+
+
+def _print_evolution(results: list[tuple[Snapshot, EvolutionAlert | None]]) -> None:
     for snap, alert in results:
         if snap.error is not None:
             console.print(f"[red]Error checking {snap.url}:[/red] {escape(snap.error)}")
