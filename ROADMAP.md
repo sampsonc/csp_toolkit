@@ -27,8 +27,9 @@ Details: [CHANGELOG.md](CHANGELOG.md) (0.6.0).
 | **0.10.2** | Grading accuracy | `http:`, `https://*`, `*:443`, and `*.com` script sources are HIGH (new `any-origin-script` check, 24 total); sources ignored because of `'strict-dynamic'` are INFO; stacked policies are intersected by what their sources match and keep directives without a fallback. |
 | **0.11.0** | Policy linting & command fixes | Six checks for typos, missing semicolons, unquoted keywords, invalid sources, misplaced `'none'`, and duplicates (29 checks total); `monitor` separates unchanged from failed, ignores new nonce values, and keeps one history per URL; `scan` / `subdomains` / `monitor` combine all enforced policies; `missing-navigate-to` retired. |
 | **0.12.0** | Automation & grading | `scan --concurrency` / `--host-delay`; `monitor -o json` / `--fail-on-weakened`; scores capped at D when any script can run; bypass findings quote when their database entry was last checked, with a monthly check; browser extension runs every `analyze` check with identical scoring. |
+| **0.12.1** | Bypass accuracy | `bypass` checks sources that include a path; outdated endpoint URLs repaired; entries browsers can no longer use and hosts with only a fixed script removed (49 domains, 68 entries). |
 
-Details: [CHANGELOG.md](CHANGELOG.md) (0.7.0–0.12.0).
+Details: [CHANGELOG.md](CHANGELOG.md) (0.7.0–0.12.1).
 
 ## Planned — Future Releases
 

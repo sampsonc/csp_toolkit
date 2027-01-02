@@ -5,7 +5,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.12.1] - 2027-01-01
 
 **Upgrade note:** `bypass` results change on unchanged policies. Sources with a path are now checked, which adds findings, and entries that no longer work are gone, which removes some. Grades do not change.
 
