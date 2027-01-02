@@ -139,6 +139,55 @@ def _is_valid_hash_source(raw: str) -> bool:
     return len(digest) == expected
 
 
+_HOST_SOURCE_RE = re.compile(
+    r"^(?:(?P<scheme>[a-z][a-z0-9+.-]*)://)?"
+    r"(?P<host>\*|(?:\*\.)?[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.?)"
+    r"(?::(?P<port>\d+|\*))?"
+    r"(?P<path>/.*)?$",
+    re.IGNORECASE,
+)
+
+#: Single-label suffixes reserved for private networks, where ``*.suffix`` does
+#: not let an outsider register a matching host.
+_PRIVATE_SUFFIXES = frozenset(
+    {"corp", "home", "internal", "intranet", "lan", "local", "localhost", "test"}
+)
+
+
+@dataclass(frozen=True)
+class HostParts:
+    """A host-source split into its grammar parts, with scheme and host lowercased."""
+
+    scheme: str | None
+    host: str
+    port: str | None
+    path: str | None
+
+    @property
+    def allows_any_host(self) -> bool:
+        """True for ``*`` and for a wildcard over a whole TLD, such as ``*.com``."""
+        if self.host == "*":
+            return True
+        if not self.host.startswith("*."):
+            return False
+        suffix = self.host[2:]
+        return "." not in suffix and suffix not in _PRIVATE_SUFFIXES
+
+
+def parse_host_source(raw: str) -> HostParts | None:
+    """Split a host-source such as ``https://*.example.com:443/js/``, or return None."""
+    match = _HOST_SOURCE_RE.match(raw)
+    if match is None:
+        return None
+    scheme = match["scheme"]
+    return HostParts(
+        scheme=scheme.lower() if scheme else None,
+        host=match["host"].lower().rstrip("."),
+        port=match["port"],
+        path=match["path"],
+    )
+
+
 def classify_source(raw: str) -> SourceType:
     """Classify a CSP source value into its type."""
     lower = raw.lower()
@@ -222,6 +271,24 @@ class SourceScope:
     def has_nonce_or_hash(self) -> bool:
         return any(s.source_type in (SourceType.NONCE, SourceType.HASH) for s in self.sources)
 
+    def load_finding(
+        self, *, severity: Severity, title: str, description: str, **kwargs
+    ) -> Finding:
+        """Build a finding about a host, scheme, or wildcard that can load scripts.
+
+        ``'strict-dynamic'`` makes browsers ignore those sources. They are usually
+        listed on purpose as a fallback for browsers that predate it, so they are
+        reported as INFO rather than scored.
+        """
+        if self.has("'strict-dynamic'"):
+            severity = Severity.INFO
+            title = f"{title} (ignored because of 'strict-dynamic')"
+            description = (
+                f"{description}\n\nBrowsers that support 'strict-dynamic' ignore this "
+                "source. It only applies in older browsers."
+            )
+        return self.finding(severity=severity, title=title, description=description, **kwargs)
+
     def finding(self, *, severity: Severity, title: str, description: str, **kwargs) -> Finding:
         """Build a finding for this directive, capped at MEDIUM when overridden."""
         if self.overridden_by:
@@ -274,7 +341,8 @@ class Policy:
         callers can tell an explicit value from an inherited one. Returns
         ``(None, None)`` when nothing in the chain is present.
         """
-        for candidate in self.fallback_chain(name):
+        # Directives such as base-uri have no chain and resolve only to themselves.
+        for candidate in self.fallback_chain(name) or (name.lower(),):
             directive = self.get_directive(candidate)
             if directive is not None:
                 return directive, candidate

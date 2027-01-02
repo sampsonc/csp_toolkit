@@ -10,7 +10,7 @@ from pathlib import Path
 
 import httpx
 
-from .models import Finding, Policy, Severity, SourceScope, SourceType
+from .models import Finding, Policy, Severity, SourceScope, SourceType, parse_host_source
 from .parser import parse
 
 logger = logging.getLogger(__name__)
@@ -141,9 +141,17 @@ def _domain_matches(source_host: str, db_domain: str) -> bool:
 
 
 def _script_load_scopes(policy: Policy) -> list[SourceScope]:
-    """Source lists that can govern <script src>, the one CSP3 enforces first."""
+    """Source lists that can govern <script src>, the one CSP3 enforces first.
+
+    Lists with ``'strict-dynamic'`` are left out: browsers ignore their hosts and
+    schemes, so nothing in them can be used as a bypass.
+    """
     return sorted(
-        policy.source_scopes("script-src", "script-src-elem"),
+        (
+            scope
+            for scope in policy.source_scopes("script-src", "script-src-elem")
+            if not scope.has("'strict-dynamic'")
+        ),
         key=lambda scope: bool(scope.overridden_by),
     )
 
@@ -165,8 +173,8 @@ def _get_script_host_sources(policy: Policy) -> list[tuple[SourceScope, str]]:
 def _open_https_script_scopes(policy: Policy) -> list[tuple[SourceScope, str]]:
     """Script-load scopes that allow every HTTPS origin, with the token that does so.
 
-    ``https:`` and ``*`` admit every host in the JSONP/CDN databases. ``http:``
-    does not, because those endpoints are HTTPS.
+    ``https:``, ``http:`` (which also matches HTTPS URLs), ``*``, and host
+    wildcards such as ``https://*`` admit every host in the JSONP/CDN databases.
     """
     opened: list[tuple[SourceScope, str]] = []
     for scope in _script_load_scopes(policy):
@@ -176,7 +184,14 @@ def _open_https_script_scopes(policy: Policy) -> list[tuple[SourceScope, str]]:
             if source.source_type == SourceType.WILDCARD or raw == "*":
                 token = source.raw
                 break
-            if raw == "https:":
+            parts = parse_host_source(source.raw)
+            if raw in ("https:", "http:") or (
+                parts is not None
+                and parts.host == "*"
+                # The database endpoints are all served on the default HTTPS port.
+                and parts.port in (None, "*", "80", "443")
+                and parts.path in (None, "/")
+            ):
                 token = source.raw
         if token is not None:
             opened.append((scope, token))
@@ -433,9 +448,9 @@ def _check_arbitrary_hosting_bypass(policy: Policy) -> list[Finding]:
 
     # Also check wildcard patterns
     for scope, host in hosts:
-        host_lower = host.lower()
-        if host_lower.startswith("*."):
-            base = host_lower[2:]
+        parts = parse_host_source(host)
+        if parts is not None and parts.host.startswith("*."):
+            base = parts.host[2:]
             for domain in _ARBITRARY_HOSTING_DOMAINS:
                 if domain == base or domain.endswith("." + base):
                     seen.add((scope.directive, domain))

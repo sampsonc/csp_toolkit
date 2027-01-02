@@ -86,7 +86,7 @@ Checks whitelisted domains against known:
 
 ## `effective` — Combine stacked enforced CSP headers
 
-When a response sends multiple `Content-Security-Policy` headers, browsers enforce their **intersection**. This command approximates that by intersecting literal source lists per directive (with `default-src` fallback where applicable).
+When a response sends multiple `Content-Security-Policy` headers, browsers enforce their **intersection**. This command combines them by what each source matches, so `https:` and `https://cdn.example` give `https://cdn.example`, and follows each directive's fallback chain. When the exact intersection cannot be written as one policy, the result allows slightly more and a warning says so.
 
 ```bash
 # File: one CSP value per line (at least two non-empty lines)

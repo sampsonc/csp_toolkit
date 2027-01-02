@@ -97,7 +97,7 @@ class TestCompare:
         assert c.regressions(None)
 
     def test_threshold_filters_regressions(self, tmp_path):
-        c = bl.compare(parse(MEDIOCRE + " http:"), self._baseline(tmp_path), bl.POLICY_KEY)
+        c = bl.compare(parse(MEDIOCRE + "; img-src http:"), self._baseline(tmp_path), bl.POLICY_KEY)
         assert [f.severity for f in c.new_findings] == [Severity.LOW]
         assert c.regressions(Severity.HIGH) == []
         assert c.regressions(Severity.LOW)

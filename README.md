@@ -2,7 +2,7 @@
 
 Parse, analyze, generate, and find bypasses in Content Security Policy headers.
 
-A Python library and CLI tool for security researchers and bug bounty hunters. Auto-generate CSPs by crawling a website, analyze policies with 23 weakness checks, find bypasses against a database of 79 domains (66 JSONP + 13 CDNs), score policies A+ to F, emit a hardened policy, ratchet CI gates against a baseline, diff policies, detect nonce reuse, and more.
+A Python library and CLI tool for security researchers and bug bounty hunters. Auto-generate CSPs by crawling a website, analyze policies with 24 weakness checks, find bypasses against a database of 79 domains (66 JSONP + 13 CDNs), score policies A+ to F, emit a hardened policy, ratchet CI gates against a baseline, diff policies, detect nonce reuse, and more.
 
 Background on why I built it and how the checks were chosen: [csp-toolkit: CSP Header Analysis at Scale](https://chs.us/2026/03/csp-toolkit/).
 
@@ -218,7 +218,7 @@ Checks if the `report-uri` / `report-to` endpoint is reachable and accepts CSP v
 
 ### `effective` — Combine stacked enforced CSP headers
 
-When a response sends multiple `Content-Security-Policy` headers, browsers enforce their **intersection**. This command approximates that by intersecting literal source lists per directive (with `default-src` fallback where applicable).
+When a response sends multiple `Content-Security-Policy` headers, browsers enforce their **intersection**. This command combines them by what each source matches, so `https:` and `https://cdn.example` give `https://cdn.example`, and follows each directive's fallback chain. When the exact intersection cannot be written as one policy, the result allows slightly more and a warning says so.
 
 ```bash
 # File: one CSP value per line (at least two non-empty lines)
@@ -472,7 +472,7 @@ csp = csp_toolkit.CSPBuilder.strict(nonce="abc123").build()
 result = csp_toolkit.fetch_csp("https://example.com")
 ```
 
-## Analyzer Checks (23)
+## Analyzer Checks (24)
 
 | Severity | Check |
 |----------|-------|
@@ -482,6 +482,7 @@ result = csp_toolkit.fetch_csp("https://example.com")
 | HIGH | `unsafe-eval` in script-src |
 | HIGH | `https:` scheme in script-src (allows any HTTPS origin) |
 | HIGH | Wildcard `*` in script-src/default-src |
+| HIGH | Other any-origin script sources (`http:`, `https://*`, `*:443`, `*.com`) |
 | HIGH | `blob:` URI in script-src |
 | HIGH | Missing object-src |
 | HIGH | `strict-dynamic` without nonce/hash |

@@ -84,6 +84,38 @@ function scopeFinding(scope, severity, title) {
   return { severity, title, directive: scope.directive };
 }
 
+/**
+ * Finding about a host, scheme, or wildcard that can load scripts. Mirrors
+ * SourceScope.load_finding: browsers ignore these next to 'strict-dynamic'.
+ */
+function loadFinding(scope, severity, title) {
+  if (hasSrc(scope.sources, "'strict-dynamic'")) {
+    severity = "info";
+    title += " (ignored because of 'strict-dynamic')";
+  }
+  return scopeFinding(scope, severity, title);
+}
+
+const PRIVATE_SUFFIXES = new Set([
+  "corp", "home", "internal", "intranet", "lan", "local", "localhost", "test",
+]);
+
+/** Lowercased host of a host-source, or null. Mirrors parse_host_source. */
+function sourceHost(raw) {
+  const match = /^(?:[a-z][a-z0-9+.-]*:\/\/)?(\*|(?:\*\.)?[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.?)(?::(?:\d+|\*))?(?:\/.*)?$/i.exec(raw);
+  return match ? match[1].toLowerCase().replace(/\.$/, "") : null;
+}
+
+/** True for sources as open as `*`: http:, https://*, *:443, *.com. */
+function allowsAnyOrigin(raw) {
+  if (raw.toLowerCase() === "http:") return true;
+  const host = sourceHost(raw);
+  if (host === "*") return true;
+  if (!host || !host.startsWith("*.")) return false;
+  const suffix = host.slice(2);
+  return !suffix.includes(".") && !PRIVATE_SUFFIXES.has(suffix);
+}
+
 function hasNonceOrHash(sources) {
   return sources.some(s => /^'(nonce|sha(256|384|512))-/i.test(s));
 }
@@ -118,7 +150,7 @@ function analyzeCSP(header, reportOnly = false) {
   // data:
   for (const scope of loadScopes) {
     if (hasSrc(scope.sources, "data:")) {
-      findings.push(scopeFinding(scope, "critical", `data: URI in ${scope.directive}`));
+      findings.push(loadFinding(scope, "critical", `data: URI in ${scope.directive}`));
     }
   }
 
@@ -130,13 +162,19 @@ function analyzeCSP(header, reportOnly = false) {
   // https:, wildcard, blob:
   for (const scope of loadScopes) {
     if (hasSrc(scope.sources, "https:")) {
-      findings.push(scopeFinding(scope, "high", "https: allows any HTTPS origin"));
+      findings.push(loadFinding(scope, "high", "https: allows any HTTPS origin"));
     }
     if (hasSrc(scope.sources, "*")) {
-      findings.push(scopeFinding(scope, "high", `Wildcard * in ${scope.directive}`));
+      findings.push(loadFinding(scope, "high", `Wildcard * in ${scope.directive}`));
+    }
+    if (!hasSrc(scope.sources, "https:") && !hasSrc(scope.sources, "*")) {
+      const open = scope.sources.filter(allowsAnyOrigin);
+      if (open.length) {
+        findings.push(loadFinding(scope, "high", `${open.join(", ")} allows almost any origin`));
+      }
     }
     if (hasSrc(scope.sources, "blob:")) {
-      findings.push(scopeFinding(scope, "high", `blob: URI in ${scope.directive}`));
+      findings.push(loadFinding(scope, "high", `blob: URI in ${scope.directive}`));
     }
   }
 
@@ -169,12 +207,12 @@ function analyzeCSP(header, reportOnly = false) {
   // Broad domains and arbitrary hosting
   for (const scope of loadScopes) {
     for (const src of scope.sources) {
-      if (BROAD_DOMAINS.has(src.toLowerCase())) {
-        findings.push(scopeFinding(scope, "medium", `Broad domain: ${src}`));
+      const host = sourceHost(src);
+      if (BROAD_DOMAINS.has(host)) {
+        findings.push(loadFinding(scope, "medium", `Broad domain: ${src}`));
       }
-      const host = src.toLowerCase().replace(/^https?:\/\//, "").split(":")[0];
       if (ARBITRARY_HOSTING.has(host)) {
-        findings.push(scopeFinding(scope, "critical", `Arbitrary hosting: ${host}`));
+        findings.push(loadFinding(scope, "critical", `Arbitrary hosting: ${host}`));
       }
     }
   }

@@ -5,6 +5,19 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+**Upgrade note:** some grades change on unchanged policies. Policies that allow scripts from any origin score lower, and CI gates and baselines may report new findings for them. Policies that use `'strict-dynamic'` with fallback sources score higher.
+
+### Fixed
+
+- **`http:`, `https://*`, `*:443`, and `*.com` in script sources are now HIGH.** They allow scripts from almost any origin but graded A+. `http:` also matches HTTPS URLs, so it is broader than `https:`. The new check is `any-origin-script`, and `bypass` treats `http:` and `https://*` like `https:`.
+- **Broad shared-hosting wildcards are recognized with a scheme, port, or path.** `https://*.googleapis.com` was missed while `*.googleapis.com` was reported.
+- **Host, scheme, and wildcard sources next to `'strict-dynamic'` are now INFO, and `bypass` no longer lists them.** Browsers that support `'strict-dynamic'` ignore them, so the recommended nonce policy with `https:` and `http:` fallbacks graded C.
+- **Stacked policies are intersected by what their sources match.** `https:` combined with `https://cdn.example` produced `'none'`; it now produces `https://cdn.example`. This affects `effective`, `fetch --combine-enforced`, and comma-separated policies.
+- **Combining policies no longer drops directives without a fallback**, such as `base-uri`, `form-action`, `frame-ancestors`, and `sandbox`. `Policy.resolve()` and `Policy.effective_directive()` returned nothing for them.
+- **The browser extension** received the same script-source fixes.
+
 ## [0.10.1] - 2027-01-01
 
 ### Fixed
