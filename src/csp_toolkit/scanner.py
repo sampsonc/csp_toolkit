@@ -6,6 +6,7 @@ import csv
 import io
 import json
 import time
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from urllib.parse import urlsplit
@@ -13,7 +14,7 @@ from urllib.parse import urlsplit
 from .analyzer import analyze, score_policy
 from .bypass import find_bypasses
 from .effective import policy_in_force
-from .fetcher import fetch_csp
+from .fetcher import fetch_csp, validate_headers
 from .models import Severity
 
 
@@ -33,12 +34,19 @@ class ScanResult:
     policy_mode: str  # "enforced", "report-only", "none"
     csp_raw: str
     error: str | None = None
+    headers_withheld: bool = False
 
 
-def scan_url(url: str, *, timeout: float = 10.0, verify_ssl: bool = True) -> ScanResult:
+def scan_url(
+    url: str,
+    *,
+    timeout: float = 10.0,
+    verify_ssl: bool = True,
+    headers: Mapping[str, str] | None = None,
+) -> ScanResult:
     """Scan a single URL and return a summary result."""
     try:
-        result = fetch_csp(url, timeout=timeout, verify_ssl=verify_ssl)
+        result = fetch_csp(url, timeout=timeout, verify_ssl=verify_ssl, headers=headers)
     except Exception as e:
         return ScanResult(
             url=url,
@@ -73,6 +81,7 @@ def scan_url(url: str, *, timeout: float = 10.0, verify_ssl: bool = True) -> Sca
             num_medium=0,
             policy_mode="none",
             csp_raw="",
+            headers_withheld=result.headers_withheld,
         )
 
     mode = "enforced" if not policy.report_only else "report-only"
@@ -95,6 +104,7 @@ def scan_url(url: str, *, timeout: float = 10.0, verify_ssl: bool = True) -> Sca
         num_medium=sum(1 for f in findings if f.severity == Severity.MEDIUM),
         policy_mode=mode,
         csp_raw=str(policy),
+        headers_withheld=result.headers_withheld,
     )
 
 
@@ -112,6 +122,7 @@ def scan_urls(
     verify_ssl: bool = True,
     concurrency: int = 1,
     host_delay: float = 0.0,
+    headers: Mapping[str, str] | None = None,
 ) -> list[ScanResult]:
     """Scan multiple URLs and return results sorted by weakness (worst first).
 
@@ -122,9 +133,12 @@ def scan_urls(
         concurrency: How many hosts to scan at once. URLs on the same host are
             always scanned one at a time, whatever this is set to.
         host_delay: Seconds to wait between requests to the same host.
+        headers: Extra request headers. They are sent to every host in *urls*, so
+            only pass credentials when all the URLs belong to the same site.
     """
     if concurrency < 1:
         raise ValueError("concurrency must be at least 1")
+    validate_headers(headers or {})
 
     by_host: dict[str, list[str]] = {}
     for url in urls:
@@ -135,7 +149,7 @@ def scan_urls(
         for i, url in enumerate(host_urls):
             if i > 0 and host_delay > 0:
                 time.sleep(host_delay)
-            scanned.append(scan_url(url, timeout=timeout, verify_ssl=verify_ssl))
+            scanned.append(scan_url(url, timeout=timeout, verify_ssl=verify_ssl, headers=headers))
         return scanned
 
     pool = ThreadPoolExecutor(max_workers=concurrency)
