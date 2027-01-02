@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .models import Finding, Policy, Severity, SourceType
+from .models import Finding, Policy, Severity, SourceScope, SourceType, parse_host_source
 from .parser import parse
 
 
@@ -174,7 +174,7 @@ def _check_unsafe_inline_script(policy: Policy) -> list[Finding]:
 def _check_data_uri_script(policy: Policy) -> list[Finding]:
     """data: for script elements allows script injection via data URIs."""
     return [
-        scope.finding(
+        scope.load_finding(
             severity=Severity.CRITICAL,
             title=f"data: URI in {scope.directive} allows script injection",
             description=(
@@ -216,16 +216,22 @@ def _check_wildcard_source(policy: Policy) -> list[Finding]:
     findings = []
     for name, directive in policy.directives.items():
         if any(s.source_type == SourceType.WILDCARD for s in directive.sources):
+            scope = SourceScope(name, directive.sources)
+            build = scope.finding
             sev = Severity.HIGH if name in _SCRIPT_LOAD_DIRECTIVES else Severity.MEDIUM
+            if scope.has("'strict-dynamic'"):
+                if name == "default-src":
+                    sev = Severity.MEDIUM  # still applies to images, frames, and so on
+                elif name in _SCRIPT_LOAD_DIRECTIVES:
+                    build = scope.load_finding
             findings.append(
-                Finding(
+                build(
                     severity=sev,
                     title="Wildcard '*' allows loading from any origin",
                     description=(
                         f"The wildcard source in {name} allows loading resources from any "
                         f"origin. For script loading this is equivalent to no CSP protection."
                     ),
-                    directive=name,
                 )
             )
     return findings
@@ -234,7 +240,7 @@ def _check_wildcard_source(policy: Policy) -> list[Finding]:
 def _check_blob_uri_script(policy: Policy) -> list[Finding]:
     """blob: for script elements allows script creation from blobs."""
     return [
-        scope.finding(
+        scope.load_finding(
             severity=Severity.HIGH,
             title=f"blob: URI in {scope.directive} allows blob-based script injection",
             description=(
@@ -358,11 +364,12 @@ def _check_overly_broad_hosts(policy: Policy) -> list[Finding]:
         directive = policy.get_directive(name)
         if directive is None:
             continue
+        scope = SourceScope(name, directive.sources)
         for source in directive.host_sources():
-            raw_lower = source.raw.lower()
-            if raw_lower in _BROAD_DOMAINS:
+            parts = parse_host_source(source.raw)
+            if parts is not None and parts.host in _BROAD_DOMAINS:
                 findings.append(
-                    Finding(
+                    scope.load_finding(
                         severity=Severity.MEDIUM,
                         title=f"Broad wildcard domain '{source.raw}' may host bypassable endpoints",
                         description=(
@@ -370,7 +377,6 @@ def _check_overly_broad_hosts(policy: Policy) -> list[Finding]:
                             f"domain that likely hosts JSONP endpoints, script gadgets, or "
                             f"attacker-controllable content. Use the bypass finder for specifics."
                         ),
-                        directive=name,
                         subject=source.raw,
                         bypass_type="broad_domain",
                     )
@@ -457,9 +463,13 @@ def _check_http_sources(policy: Policy) -> list[Finding]:
     """HTTP scheme sources on HTTPS pages allow MitM injection."""
     findings = []
     for name, directive in policy.directives.items():
-        if any(s.raw.lower() == "http:" for s in directive.sources):
+        scope = SourceScope(name, directive.sources)
+        if scope.has("http:"):
+            build = (
+                scope.load_finding if name in ("script-src", "script-src-elem") else scope.finding
+            )
             findings.append(
-                Finding(
+                build(
                     severity=Severity.LOW,
                     title=f"http: scheme in {name} allows mixed content",
                     description=(
@@ -467,7 +477,6 @@ def _check_http_sources(policy: Policy) -> list[Finding]:
                         f"unencrypted HTTP. On an HTTPS page, this enables man-in-the-middle "
                         f"injection of malicious content."
                     ),
-                    directive=name,
                 )
             )
     return findings
@@ -522,7 +531,7 @@ def _check_data_uri_in_non_script(policy: Policy) -> list[Finding]:
 def _check_https_scheme_script(policy: Policy) -> list[Finding]:
     """https: for script elements allows loading scripts from any HTTPS origin."""
     return [
-        scope.finding(
+        scope.load_finding(
             severity=Severity.HIGH,
             title=f"https: scheme in {scope.directive} allows scripts from any HTTPS origin",
             description=(
@@ -534,6 +543,40 @@ def _check_https_scheme_script(policy: Policy) -> list[Finding]:
         for scope in policy.source_scopes("script-src", "script-src-elem")
         if scope.has("https:")
     ]
+
+
+def _check_any_origin_script(policy: Policy) -> list[Finding]:
+    """Sources that allow any origin to serve scripts without being ``*`` or ``https:``.
+
+    ``http:`` matches HTTPS URLs too, so it is broader than ``https:``. Host
+    wildcards such as ``https://*``, ``*:443``, and ``*.com`` are just as open.
+    """
+    findings = []
+    for scope in policy.source_scopes("script-src", "script-src-elem"):
+        # Already reported by the wildcard and https: checks, which cover these.
+        if scope.has("*") or scope.has("https:"):
+            continue
+        tokens = []
+        for source in scope.sources:
+            parts = parse_host_source(source.raw)
+            if source.raw.lower() == "http:" or (parts is not None and parts.allows_any_host):
+                tokens.append(source.raw)
+        if not tokens:
+            continue
+        listed = ", ".join(tokens)
+        findings.append(
+            scope.load_finding(
+                severity=Severity.HIGH,
+                title=f"{listed} in {scope.directive} allows scripts from almost any origin",
+                description=(
+                    f"{scope.directive} allows {listed}, which matches hosts anyone can "
+                    "register. An attacker can serve a malicious script from a host they "
+                    "control. Note that http: also matches HTTPS URLs. List the specific "
+                    "origins the page needs, or use nonces."
+                ),
+            )
+        )
+    return findings
 
 
 def _check_missing_trusted_types(policy: Policy) -> list[Finding]:
@@ -673,6 +716,7 @@ CHECKS: tuple[tuple[str, object], ...] = (
     ("unsafe-inline-style", _check_unsafe_inline_style),
     ("strict-dynamic-without-nonce", _check_strict_dynamic_without_nonce_hash),
     ("https-scheme-script", _check_https_scheme_script),
+    ("any-origin-script", _check_any_origin_script),
     ("report-only", _check_report_only),
     ("http-scheme-source", _check_http_sources),
     ("ip-address-source", _check_ip_address_sources),

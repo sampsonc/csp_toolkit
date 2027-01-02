@@ -771,7 +771,7 @@ class TestBaselineGating:
 
     def test_fail_on_filters_which_regressions_gate(self, tmp_path):
         path = self._record(tmp_path)
-        newly_low = self.MEDIOCRE + " http:"
+        newly_low = self.MEDIOCRE + "; img-src http:"
         assert (
             runner.invoke(
                 main, ["analyze", newly_low, "--baseline", str(path), "--fail-on", "high"]

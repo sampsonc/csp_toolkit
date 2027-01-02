@@ -1,4 +1,4 @@
-# Analyzer Checks (23)
+# Analyzer Checks (24)
 
 | Severity | Check |
 |----------|-------|
@@ -8,6 +8,7 @@
 | HIGH | `unsafe-eval` in script-src |
 | HIGH | `https:` scheme in script-src (allows any HTTPS origin) |
 | HIGH | Wildcard `*` in script-src/default-src |
+| HIGH | Other any-origin script sources (`http:`, `https://*`, `*:443`, `*.com`) |
 | HIGH | `blob:` URI in script-src |
 | HIGH | Missing object-src |
 | HIGH | `strict-dynamic` without nonce/hash |
