@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`diff --fail-on-weakened`** exits 3 and says why when the new policy protects less than the old one, so a pull request can fail without a baseline file. `weakening_reasons()` is the same check for library users.
 - **`fetch` and `scan` accept `-H`/`--header`**, so you can check pages behind a login or identify your traffic. Headers are not sent to other hosts on a redirect, and `Cookie` and `Authorization` are refused when the URLs cover several hosts. `fetch_csp()`, `scan_url()`, and `scan_urls()` take the same as `headers`.
+- **`analyze` and `fetch` accept `--summary <file>`**, which writes the grade and findings as Markdown alongside the normal output.
+- **The GitHub Action shows the grade and findings in the job summary**, and marks new ones in baseline mode. It used to say only whether the gate passed.
 
 ### Changed
 

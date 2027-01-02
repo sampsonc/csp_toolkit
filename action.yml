@@ -149,6 +149,13 @@ runs:
         [ -n "$INPUT_BASELINE" ] && args+=(--baseline "$INPUT_BASELINE")
         [ "$INPUT_UPDATE_BASELINE" = "true" ] && args+=(--update-baseline)
 
+        # Versions before 0.13.0 have no --summary.
+        summary_file="$RUNNER_TEMP/csp-toolkit-summary.md"
+        rm -f "$summary_file"
+        case "$(csp-toolkit "${args[0]}" --help)" in
+          *--summary*) args+=(--summary "$summary_file") ;;
+        esac
+
         csp-toolkit "${args[@]}"
         status=$?
 
@@ -183,7 +190,13 @@ runs:
         else
           echo "### CSP Toolkit: failed :x:" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "One or more CSP policy gates failed. See the job log for the offending findings." >> "$GITHUB_STEP_SUMMARY"
+          echo "One or more CSP policy gates failed. The job log says which." >> "$GITHUB_STEP_SUMMARY"
+        fi
+        if [ -s "$RUNNER_TEMP/csp-toolkit-summary.md" ]; then
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/csp-toolkit-summary.md" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        if [ "${{ steps.analyze.outputs.passed }}" != "true" ]; then
           echo "::error::CSP policy gate failed."
           exit 1
         fi

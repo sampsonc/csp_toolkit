@@ -31,6 +31,7 @@ from .probes import (
     check_header_injection,
     detect_nonce_reuse,
 )
+from .summary import SummarySection, format_summary
 from .tracker import (
     EvolutionAlert,
     Snapshot,
@@ -355,6 +356,23 @@ def _write_output(text: str, output_path: str | None) -> None:
         click.echo(text)
 
 
+def _summary_section(
+    title: str, policy: Policy, findings: list, baseline: Baseline | None, key: str
+) -> SummarySection:
+    grade, score = score_policy(policy)
+    new = None
+    if baseline is not None and not policy.report_only:
+        comparison = compare(policy, baseline, key)
+        if not comparison.untracked:
+            new = {f.fingerprint for f in comparison.new_findings}
+    return SummarySection(title, policy, grade, score, findings, new)
+
+
+def _write_summary(sections: list[SummarySection], path: str) -> None:
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(format_summary(sections))
+
+
 def _output_findings(
     findings: list,
     fmt: str,
@@ -440,6 +458,13 @@ def main():
     is_flag=True,
     help="Record the current findings to --baseline and exit without gating",
 )
+@click.option(
+    "--summary",
+    "summary_path",
+    type=click.Path(dir_okay=False, writable=True),
+    default=None,
+    help="Also write the grade and findings to this file as Markdown",
+)
 def analyze_cmd(
     csp: str | None,
     file_path: str | None,
@@ -450,6 +475,7 @@ def analyze_cmd(
     output_path: str | None,
     baseline_path: str | None,
     update_baseline_flag: bool,
+    summary_path: str | None,
 ):
     """Analyze a CSP header for weaknesses."""
     raw = _read_csp_input(csp, file_path)
@@ -468,6 +494,14 @@ def analyze_cmd(
         for index, (policy, _findings, _grade, _score) in enumerate(analyzed)
     }
     baseline = _resolve_baseline(baseline_path, update_baseline_flag, targets=baseline_targets)
+    if summary_path:
+        sections = []
+        for index, (key, (policy, findings, _grade, _score)) in enumerate(
+            zip(baseline_targets, analyzed)
+        ):
+            title = "CSP" if len(analyzed) == 1 else f"CSP #{index + 1}"
+            sections.append(_summary_section(title, policy, findings, baseline, key))
+        _write_summary(sections, summary_path)
     if update_baseline_flag:
         return
 
@@ -608,6 +642,13 @@ def analyze_cmd(
     metavar="'NAME: VALUE'",
     help="Extra request header, repeatable. Not sent to other hosts on a redirect.",
 )
+@click.option(
+    "--summary",
+    "summary_path",
+    type=click.Path(dir_okay=False, writable=True),
+    default=None,
+    help="Also write the grade and findings to this file as Markdown (implies --analyze)",
+)
 def fetch(
     urls: tuple[str, ...],
     do_analyze: bool,
@@ -624,6 +665,7 @@ def fetch(
     baseline_path: str | None,
     update_baseline_flag: bool,
     header_values: tuple[str, ...],
+    summary_path: str | None,
 ):
     """Fetch and display CSP headers from one or more URLs."""
     if update_baseline_flag and not baseline_path:
@@ -638,7 +680,7 @@ def fetch(
             raise click.ClickException(str(exc)) from exc
 
     gating = fail_on is not None or min_grade is not None or baseline is not None
-    if gating or update_baseline_flag:
+    if gating or update_baseline_flag or summary_path:
         do_analyze = True
 
     # Policies to record, keyed by target, when --update-baseline is in play.
@@ -646,6 +688,7 @@ def fetch(
     gate_failed = False
     # Findings are pooled across URLs/policies so a single --output file covers the whole run.
     collected: list = []
+    sections: list[SummarySection] = []
 
     for url_idx, url in enumerate(urls):
         if url_idx > 0:
@@ -655,6 +698,7 @@ def fetch(
             result = fetch_csp(url, verify_ssl=not no_verify_ssl, headers=headers)
         except Exception as e:
             console.print(f"[red]Error fetching {url}: {e}[/red]")
+            sections.append(SummarySection(url, note=f"Could not be fetched: {e}"))
             if gating or fail_on_missing_csp:
                 click.echo(f"{url}: FAIL: fetch error: {e}", err=True)
                 gate_failed = True
@@ -670,6 +714,7 @@ def fetch(
 
         if not result.policies:
             console.print("\n[yellow]No CSP found on this page.[/yellow]")
+            sections.append(SummarySection(url, note="No CSP found."))
             format_security_headers(result.security_headers, console)
             if fail_on_missing_csp:
                 click.echo(f"{url}: FAIL: no CSP header served", err=True)
@@ -681,11 +726,13 @@ def fetch(
             source = _fetch_policy_source_label(i, result)
             console.print(f"\n[bold]Policy #{i + 1} ({label}, from {source}):[/bold]")
             format_policy_summary(policy, console)
+            policy_findings: list = []
 
             if do_all or do_analyze:
                 console.print("\n[bold]Analysis:[/bold]")
                 findings = analyze(policy)
                 collected.extend(findings)
+                policy_findings.extend(findings)
                 if not output_path:
                     _output_findings(findings, fmt, stable_json_tool="csp_analyze")
 
@@ -712,8 +759,13 @@ def fetch(
                 console.print("\n[bold]Bypass Findings:[/bold]")
                 bypasses = find_bypasses(policy, check_live=check_live, probe_delay=probe_delay)
                 collected.extend(bypasses)
+                policy_findings.extend(bypasses)
                 if not output_path:
                     _output_findings(bypasses, fmt, stable_json_tool="csp_bypass")
+
+            title = url if len(result.policies) == 1 else f"{url} (policy #{i + 1})"
+            key = _baseline_key(result.url, i)
+            sections.append(_summary_section(title, policy, policy_findings, baseline, key))
 
         if result.security_headers:
             console.print()
@@ -721,6 +773,8 @@ def fetch(
 
     if output_path:
         _output_findings(collected, fmt, stable_json_tool="csp_analyze", output_path=output_path)
+    if summary_path:
+        _write_summary(sections, summary_path)
 
     if update_baseline_flag:
         for key, policy in to_record.items():
