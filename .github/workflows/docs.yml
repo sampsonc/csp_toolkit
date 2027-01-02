@@ -38,7 +38,7 @@ jobs:
       - name: Install mkdocs
         run: pip install --disable-pip-version-check mkdocs-material
 
-      - name: Verify docs/ matches README.md
+      - name: Verify generated docs and manual pages
         run: python tools/build_docs.py --check
 
       - name: Build

@@ -8,6 +8,9 @@ checks, find bypasses against a database of 49 domains (38 JSONP + 11 CDNs),
 score policies A+ to F, emit a hardened policy, ratchet CI gates against a
 baseline, diff policies, detect nonce reuse, and more.
 
+The full user manual is at [manual/index.md](manual/index.md). The pages under
+CLI, CI, and Reference are a short extract of the README.
+
 Background on why I built it and how the checks were chosen:
 [csp-toolkit: CSP Header Analysis at Scale](https://chs.us/2026/03/csp-toolkit/).
 
@@ -39,6 +42,7 @@ csp-toolkit analyze --fail-on high --min-grade B -f policy.txt
 
 | If you want to… | Start here |
 |---|---|
+| Learn the tool from scratch | [User manual](manual/index.md) |
 | Check a policy for weaknesses | [Analysis commands](cli/analysis.md) |
 | Work against live targets | [Live targets](cli/live-targets.md) |
 | Build or repair a policy | [Generation](cli/generation.md) |

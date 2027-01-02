@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Build the mkdocs site from README.md.
+"""Build the mkdocs site from README.md and the hand-written manual.
 
-README.md is the single source of truth for user-facing documentation. This
-script slices it by heading and writes the `docs/` tree, so the site can never
-drift from the README. Run it after editing README.md:
+README.md remains the source of truth for the short reference pages under
+`docs/` (CLI cheat-sheets, the check table, integrations). This script slices
+the README by heading and writes those pages, so they cannot drift from it.
+
+The user manual lives under `docs/manual/` and is written by hand. This script
+never overwrites those files. `--check` verifies both that the generated pages
+match the README and that every required manual page is present.
 
     python tools/build_docs.py
-
-`--check` verifies the committed docs match what the README would produce and
-exits non-zero otherwise; CI uses this to catch a README edit that forgot to
-regenerate the site.
+    python tools/build_docs.py --check
 """
 
 from __future__ import annotations
@@ -22,6 +23,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
 DOCS = ROOT / "docs"
+
+# Hand-written pages. Listed here so --check fails if a required page is missing,
+# and so a generated path can never collide with a manual path.
+MANUAL_PAGES: tuple[str, ...] = (
+    "manual/index.md",
+    "manual/getting-started.md",
+    "manual/concepts.md",
+    "manual/cli.md",
+    "manual/checks.md",
+    "manual/bypass.md",
+    "manual/generating.md",
+    "manual/probes.md",
+    "manual/ci.md",
+    "manual/library.md",
+    "manual/recipes.md",
+)
 
 # Page layout: output path -> (H1 + intro, [README section headings, in order]).
 # Section names are matched against the README's `### ` / `## ` headings.
@@ -49,7 +66,7 @@ PAGES: dict[str, tuple[str, list[str]]] = {
     "bypass-database.md": ("", ["Bypass Database"]),
     "ci/github-action.md": ("", ["GitHub Action"]),
     "integrations.md": ("# Integrations", ["Browser Extension", "Nuclei Templates"]),
-    "development.md": ("", ["Development"]),
+    "development.md": ("", ["Development", "Keeping the manual current"]),
 }
 
 INDEX = """# csp-toolkit
@@ -61,6 +78,9 @@ Auto-generate CSPs by crawling a website, analyze policies with 29 weakness
 checks, find bypasses against a database of 49 domains (38 JSONP + 11 CDNs),
 score policies A+ to F, emit a hardened policy, ratchet CI gates against a
 baseline, diff policies, detect nonce reuse, and more.
+
+The full user manual is at [manual/index.md](manual/index.md). The pages under
+CLI, CI, and Reference are a short extract of the README.
 
 Background on why I built it and how the checks were chosen:
 [csp-toolkit: CSP Header Analysis at Scale](https://chs.us/2026/03/csp-toolkit/).
@@ -87,6 +107,7 @@ csp-toolkit analyze --fail-on high --min-grade B -f policy.txt
 
 | If you want to… | Start here |
 |---|---|
+| Learn the tool from scratch | [User manual](manual/index.md) |
 | Check a policy for weaknesses | [Analysis commands](cli/analysis.md) |
 | Work against live targets | [Live targets](cli/live-targets.md) |
 | Build or repair a policy | [Generation](cli/generation.md) |
@@ -168,7 +189,14 @@ def render(readme: str) -> dict[str, str]:
             # Single top-level section: promote it to the page H1.
             body = "\n\n".join(re.sub(r"^## ", "# ", c, count=1) for c in chunks)
         out[path] = absolutize(body).rstrip() + "\n"
+    overlap = set(out) & set(MANUAL_PAGES)
+    if overlap:
+        raise SystemExit(f"generated paths collide with manual pages: {sorted(overlap)}")
     return out
+
+
+def missing_manual_pages() -> list[str]:
+    return [rel for rel in MANUAL_PAGES if not (DOCS / rel).is_file()]
 
 
 def main() -> int:
@@ -177,6 +205,7 @@ def main() -> int:
     args = ap.parse_args()
 
     pages = render(README.read_text())
+    missing_manual = missing_manual_pages()
 
     if args.check:
         stale = []
@@ -184,13 +213,21 @@ def main() -> int:
             target = DOCS / rel
             if not target.exists() or target.read_text() != body:
                 stale.append(rel)
-        if stale:
-            print("docs/ is out of sync with README.md:", file=sys.stderr)
-            for rel in stale:
-                print(f"  - docs/{rel}", file=sys.stderr)
-            print("\nRun: python tools/build_docs.py", file=sys.stderr)
+        if stale or missing_manual:
+            if stale:
+                print("docs/ is out of sync with README.md:", file=sys.stderr)
+                for rel in stale:
+                    print(f"  - docs/{rel}", file=sys.stderr)
+                print("\nRun: python tools/build_docs.py", file=sys.stderr)
+            if missing_manual:
+                print("hand-written manual pages are missing:", file=sys.stderr)
+                for rel in missing_manual:
+                    print(f"  - docs/{rel}", file=sys.stderr)
             return 1
-        print(f"docs/ is in sync with README.md ({len(pages)} pages)")
+        print(
+            f"docs/ is in sync with README.md ({len(pages)} generated pages, "
+            f"{len(MANUAL_PAGES)} manual pages)"
+        )
         return 0
 
     for rel, body in pages.items():
@@ -198,6 +235,11 @@ def main() -> int:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(body)
         print(f"wrote docs/{rel}")
+    if missing_manual:
+        print("hand-written manual pages are missing:", file=sys.stderr)
+        for rel in missing_manual:
+            print(f"  - docs/{rel}", file=sys.stderr)
+        return 1
     return 0
 
 
