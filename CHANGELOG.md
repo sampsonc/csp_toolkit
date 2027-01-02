@@ -5,7 +5,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.10.2] - 2027-01-01
 
 **Upgrade note:** some grades change on unchanged policies. Policies that allow scripts from any origin score lower, and CI gates and baselines may report new findings for them. Policies that use `'strict-dynamic'` with fallback sources score higher.
 
