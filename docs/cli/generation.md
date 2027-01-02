@@ -173,6 +173,21 @@ csp-toolkit diff https://example.com https://staging.example.com
 
 # JSON output
 csp-toolkit diff -o json "old csp" "new csp"
+
+# Fail a pull request that weakens the policy (exit 3)
+git show origin/main:csp.txt > old-csp.txt
+csp-toolkit diff --old-file old-csp.txt --new-file csp.txt --fail-on-weakened
 ```
 
 Shows score delta, added/removed/modified directives, and warns when changes weaken the policy.
+
+With `--fail-on-weakened`, `diff` exits `3` and prints the reasons when the new policy:
+
+- loses a directive, unless what it falls back to is at least as strict
+- allows a broad source it did not allow before, such as `*`, `https:`, or `'unsafe-inline'`
+- scores lower
+- is missing, or is now Report-Only
+
+Allowing another ordinary host does not fail, and neither does losing only `report-uri` or
+`report-to`. Use [`analyze --baseline`](#baseline-ratcheting) to gate on new findings
+instead. `monitor` uses the same rule.
