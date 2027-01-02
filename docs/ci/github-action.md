@@ -51,3 +51,6 @@ Analyze a policy string or file instead of a live URL:
 Outputs: `passed` (`true`/`false`) and `sarif-file`. Exactly one of `url`, `policy`, or
 `policy-file` must be set. Report-Only policies are never gated — they are advisory by
 definition — but their findings still appear in the SARIF report. Requires csp-toolkit >= 0.8.0.
+
+With csp-toolkit 0.13.0 or later, the job summary shows the grade and a findings table. In
+baseline mode it marks the findings that are new.

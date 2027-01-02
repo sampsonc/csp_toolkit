@@ -40,6 +40,9 @@ csp-toolkit analyze --min-grade B "script-src 'self'"
 
 # Write SARIF to a file for upload to a code-scanning dashboard
 csp-toolkit analyze -o sarif --output csp.sarif -f policy.txt
+
+# Also write the grade and findings as Markdown, for a bug report or CI summary
+csp-toolkit analyze -f policy.txt --summary report.md
 ```
 
 Outputs a severity-sorted findings table and an A+ to F grade with numeric score (0-100). A policy that lets an attacker run any script, such as one with `https:` or `'unsafe-inline'` in `script-src`, gets a D at best (69 points), however strict the rest of it is.
@@ -128,6 +131,9 @@ csp-toolkit fetch https://example.com --fail-on-missing-csp
 # Pool findings from every URL into one SARIF report
 csp-toolkit fetch https://a.example.com https://b.example.com \
   --analyze -o sarif --output csp.sarif
+
+# Also write the grade and findings for every URL as Markdown
+csp-toolkit fetch https://example.com --summary report.md
 ```
 
 `--fail-on` and `--min-grade` imply `--analyze`, and use the same exit codes as
@@ -611,6 +617,9 @@ Analyze a policy string or file instead of a live URL:
 Outputs: `passed` (`true`/`false`) and `sarif-file`. Exactly one of `url`, `policy`, or
 `policy-file` must be set. Report-Only policies are never gated — they are advisory by
 definition — but their findings still appear in the SARIF report. Requires csp-toolkit >= 0.8.0.
+
+With csp-toolkit 0.13.0 or later, the job summary shows the grade and a findings table. In
+baseline mode it marks the findings that are new.
 
 ### Ratcheting in CI
 

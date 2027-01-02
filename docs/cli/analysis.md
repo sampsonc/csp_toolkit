@@ -26,6 +26,9 @@ csp-toolkit analyze --min-grade B "script-src 'self'"
 
 # Write SARIF to a file for upload to a code-scanning dashboard
 csp-toolkit analyze -o sarif --output csp.sarif -f policy.txt
+
+# Also write the grade and findings as Markdown, for a bug report or CI summary
+csp-toolkit analyze -f policy.txt --summary report.md
 ```
 
 Outputs a severity-sorted findings table and an A+ to F grade with numeric score (0-100). A policy that lets an attacker run any script, such as one with `https:` or `'unsafe-inline'` in `script-src`, gets a D at best (69 points), however strict the rest of it is.

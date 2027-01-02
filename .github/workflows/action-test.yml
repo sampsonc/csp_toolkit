@@ -6,11 +6,13 @@ on:
     paths:
       - "action.yml"
       - "src/csp_toolkit/cli.py"
+      - "src/csp_toolkit/summary.py"
       - ".github/workflows/action-test.yml"
   pull_request:
     paths:
       - "action.yml"
       - "src/csp_toolkit/cli.py"
+      - "src/csp_toolkit/summary.py"
       - ".github/workflows/action-test.yml"
   workflow_dispatch:
 
@@ -62,6 +64,8 @@ jobs:
           fi
           test -s csp-toolkit.sarif
           python -c "import json;d=json.load(open('csp-toolkit.sarif'));assert len(d['runs'][0]['results'])>0"
+          grep -F '**Grade: ' "$RUNNER_TEMP/csp-toolkit-summary.md"
+          grep -F '| HIGH |' "$RUNNER_TEMP/csp-toolkit-summary.md"
 
   policy-file:
     name: Policy read from a file

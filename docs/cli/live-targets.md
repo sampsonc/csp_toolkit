@@ -35,6 +35,9 @@ csp-toolkit fetch https://example.com --fail-on-missing-csp
 # Pool findings from every URL into one SARIF report
 csp-toolkit fetch https://a.example.com https://b.example.com \
   --analyze -o sarif --output csp.sarif
+
+# Also write the grade and findings for every URL as Markdown
+csp-toolkit fetch https://example.com --summary report.md
 ```
 
 `--fail-on` and `--min-grade` imply `--analyze`, and use the same exit codes as
