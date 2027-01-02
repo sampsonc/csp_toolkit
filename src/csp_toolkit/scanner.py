@@ -5,7 +5,10 @@ from __future__ import annotations
 import csv
 import io
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from .analyzer import analyze, score_policy
 from .bypass import find_bypasses
@@ -95,16 +98,52 @@ def scan_url(url: str, *, timeout: float = 10.0, verify_ssl: bool = True) -> Sca
     )
 
 
+def _host_key(url: str) -> str:
+    try:
+        return urlsplit(url).hostname or url
+    except ValueError:
+        return url
+
+
 def scan_urls(
     urls: list[str],
     *,
     timeout: float = 10.0,
     verify_ssl: bool = True,
+    concurrency: int = 1,
+    host_delay: float = 0.0,
 ) -> list[ScanResult]:
-    """Scan multiple URLs and return results sorted by weakness (worst first)."""
-    results = []
+    """Scan multiple URLs and return results sorted by weakness (worst first).
+
+    Args:
+        urls: The URLs to scan.
+        timeout: HTTP timeout per request.
+        verify_ssl: Whether to verify SSL certificates.
+        concurrency: How many hosts to scan at once. URLs on the same host are
+            always scanned one at a time, whatever this is set to.
+        host_delay: Seconds to wait between requests to the same host.
+    """
+    if concurrency < 1:
+        raise ValueError("concurrency must be at least 1")
+
+    by_host: dict[str, list[str]] = {}
     for url in urls:
-        results.append(scan_url(url, timeout=timeout, verify_ssl=verify_ssl))
+        by_host.setdefault(_host_key(url), []).append(url)
+
+    def scan_host(host_urls: list[str]) -> list[ScanResult]:
+        scanned = []
+        for i, url in enumerate(host_urls):
+            if i > 0 and host_delay > 0:
+                time.sleep(host_delay)
+            scanned.append(scan_url(url, timeout=timeout, verify_ssl=verify_ssl))
+        return scanned
+
+    pool = ThreadPoolExecutor(max_workers=concurrency)
+    try:
+        results = [r for group in pool.map(scan_host, by_host.values()) for r in group]
+    finally:
+        # On Ctrl-C or an error, do not start the hosts still waiting.
+        pool.shutdown(cancel_futures=True)
 
     # Sort: errors last, then no-CSP, then by score ascending (weakest first)
     def sort_key(r: ScanResult) -> tuple:

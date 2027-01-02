@@ -143,7 +143,13 @@ csp-toolkit scan -f targets.txt
 # Export as CSV or JSON
 csp-toolkit scan -f targets.txt -o csv > results.csv
 csp-toolkit scan -f targets.txt -o json
+
+# Scan 20 hosts at once, waiting 2 seconds between URLs on the same host
+csp-toolkit scan -f targets.txt --concurrency 20 --host-delay 2
 ```
+
+Five hosts are scanned at once by default. URLs on the same host are always
+scanned one at a time. Use `--concurrency 1` to scan everything in sequence.
 
 ### `diff` — Compare two CSP policies
 
@@ -182,11 +188,18 @@ csp-toolkit monitor https://facebook.com https://github.com
 # From a file of URLs (run via cron)
 csp-toolkit monitor -f targets.txt
 
+# For cron or CI: JSON output, and exit 3 if a policy got weaker
+csp-toolkit monitor -f targets.txt -o json --fail-on-weakened
+
 # View snapshot history
 csp-toolkit history https://facebook.com
 ```
 
 Stores snapshots in `~/.csp-toolkit/snapshots/`. Alerts when policies are weakened, strengthened, or removed, or switch between enforced and Report-Only. A new nonce value is not reported as a change. When a site sends several enforced policies, they are combined first.
+
+With `--fail-on-weakened`, `monitor` exits `3` when an enforced policy got weaker,
+was removed, or became Report-Only, and `1` when a URL could not be checked. Each run
+compares against the previous one, so a weakened policy fails once, not on every run.
 
 ### `nonce-check` — Detect static nonce reuse
 

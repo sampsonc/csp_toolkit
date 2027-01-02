@@ -5,6 +5,20 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`scan --concurrency`** scans several hosts at once. URLs on the same host are still scanned one at a time, and `--host-delay` adds a pause between them. `scan_urls()` takes the same options and stays sequential by default.
+- **`monitor -o json`** reports the status, grades, and directive changes for each URL.
+- **`monitor --fail-on-weakened`** exits 3 when an enforced policy got weaker, was removed, or became Report-Only, and 1 when a URL could not be checked. Without it, `monitor` still exits 0.
+- **Public API:** `evolution_status`, `evolution_to_json`, and `EvolutionAlert.is_regression`.
+
+### Changed
+
+- **The `scan` command scans five hosts at once by default.** Use `--concurrency 1` for the previous behavior.
+- **`monitor` reports any change that lowers the score as weakened.** Adding `script-src *` under a strict `default-src` was reported as strengthened, because a directive was added. Losing only `report-uri` or `report-to` is now a plain change.
+
 ## [0.11.0] - 2027-01-01
 
 **Upgrade note:** `scan`, `subdomains`, and `monitor` grade all enforced policies together, so sites that send more than one may get a different grade. `monitor` may report one change for those sites on its first run after upgrading. `analyze` now scores mistakes in how a policy is written, so policies with typos may grade lower and CI gates and baselines may report new findings.

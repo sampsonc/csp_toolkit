@@ -56,6 +56,15 @@ class EvolutionAlert:
     score_delta: int
     alert_type: str  # "weakened", "strengthened", "changed", "new", "csp_removed"
 
+    @property
+    def is_regression(self) -> bool:
+        """True when protection that was being enforced got weaker or went away."""
+        return self.alert_type in ("weakened", "csp_removed") and not self.old_snapshot.report_only
+
+
+#: Losing these changes what is reported, not what is blocked.
+_REPORTING_DIRECTIVES = frozenset({"report-uri", "report-to"})
+
 
 def _store_path(store_dir: Path, url: str) -> Path:
     """Get the JSON file path for a URL's snapshot history.
@@ -147,11 +156,15 @@ def take_snapshot(
 
     if history:
         prev = history[-1]
-        diff = diff_policies(_comparable(prev.csp_raw), _comparable(csp_raw))
+        old_policy, new_policy = _comparable(prev.csp_raw), _comparable(csp_raw)
+        diff = diff_policies(old_policy, new_policy)
         both_present = bool(prev.csp_raw and csp_raw)
         mode_changed = both_present and prev.report_only != report_only
         if diff.has_changes or mode_changed:
             score_delta = score - prev.score
+            # Score both now: the stored score may come from an older release.
+            scores_lower = score_policy(new_policy)[1] < score_policy(old_policy)[1]
+            lost_protection = any(c.directive not in _REPORTING_DIRECTIVES for c in diff.weakened)
 
             if not prev.csp_raw and csp_raw:
                 alert_type = "new"
@@ -159,7 +172,7 @@ def take_snapshot(
                 alert_type = "csp_removed"
             elif mode_changed:
                 alert_type = "weakened" if report_only else "strengthened"
-            elif diff.weakened:
+            elif scores_lower or lost_protection:
                 alert_type = "weakened"
             elif diff.strengthened:
                 alert_type = "strengthened"
@@ -187,6 +200,71 @@ def take_snapshot(
 
     save_snapshot(new_snap, store_dir=store_dir)
     return new_snap, alert
+
+
+def evolution_status(snapshot: Snapshot, alert: EvolutionAlert | None) -> str:
+    """One word for the outcome of a check.
+
+    One of ``error``, ``first_snapshot``, ``unchanged``, ``added``, ``removed``,
+    ``weakened``, ``strengthened``, or ``changed``.
+    """
+    if snapshot.error is not None:
+        return "error"
+    if alert is None:
+        return "unchanged"
+    if alert.alert_type == "new":
+        return "first_snapshot" if alert.old_snapshot is alert.new_snapshot else "added"
+    if alert.alert_type == "csp_removed":
+        return "removed"
+    return alert.alert_type
+
+
+def evolution_to_json(results: list[tuple[Snapshot, EvolutionAlert | None]]) -> str:
+    """Export :func:`check_evolution` results as JSON."""
+    rows = []
+    for snap, alert in results:
+        status = evolution_status(snap, alert)
+        previous = alert.old_snapshot if alert and status != "first_snapshot" else None
+        changes = []
+        if alert:
+            diff = alert.diff
+            for change in (
+                *diff.added_directives,
+                *diff.removed_directives,
+                *diff.modified_directives,
+            ):
+                changes.append(
+                    {
+                        "directive": change.directive,
+                        "change": change.change_type,
+                        "old_sources": change.old_sources,
+                        "new_sources": change.new_sources,
+                    }
+                )
+        rows.append(
+            {
+                "url": snap.url,
+                "timestamp": snap.timestamp,
+                "status": status,
+                "regression": alert is not None and alert.is_regression,
+                "grade": snap.grade,
+                "score": snap.score,
+                "report_only": snap.report_only,
+                "csp": snap.csp_raw,
+                "previous": {
+                    "timestamp": previous.timestamp,
+                    "grade": previous.grade,
+                    "score": previous.score,
+                    "report_only": previous.report_only,
+                    "csp": previous.csp_raw,
+                }
+                if previous
+                else None,
+                "changes": changes,
+                "error": snap.error,
+            }
+        )
+    return json.dumps(rows, indent=2)
 
 
 def check_evolution(
