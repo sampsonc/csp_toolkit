@@ -355,6 +355,15 @@ def generate_csp(
     # default-src 'none' — restrictive base
     builder.add_directive("default-src", "'none'")
 
+    # One nonce covers both script and style tags, matching --nonce VALUE.
+    nonce_val = nonce
+    if auto_nonce and (
+        resources.has_inline_scripts
+        or resources.has_inline_styles
+        or resources.has_inline_style_attrs
+    ):
+        nonce_val = secrets.token_urlsafe(16)
+
     # Handle inline script policy
     script_sources = ["'self'"]
     if resources.has_inline_scripts:
@@ -362,7 +371,6 @@ def generate_csp(
             for ic in resources.inline_scripts:
                 script_sources.append(ic.sha256)
         elif auto_nonce:
-            nonce_val = secrets.token_urlsafe(16)
             script_sources.append(f"'nonce-{nonce_val}'")
             for ic in resources.inline_scripts:
                 ic.nonce = nonce_val
@@ -385,7 +393,6 @@ def generate_csp(
                 # Can't hash inline style attributes — need unsafe-hashes or unsafe-inline
                 style_sources.append("'unsafe-hashes'")
         elif auto_nonce:
-            nonce_val = secrets.token_urlsafe(16)
             style_sources.append(f"'nonce-{nonce_val}'")
             for ic in resources.inline_styles:
                 ic.nonce = nonce_val

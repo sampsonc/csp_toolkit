@@ -41,7 +41,7 @@ from .output import (
     format_policy_summary,
     format_security_headers,
 )
-from .parser import parse
+from .parser import parse, parse_list
 from .violations import (
     ai_enhance_violations,
     build_patched_csp,
@@ -410,53 +410,89 @@ def analyze_cmd(
 ):
     """Analyze a CSP header for weaknesses."""
     raw = _read_csp_input(csp, file_path)
-    policy = parse(raw, report_only=report_only)
+    policies = parse_list(raw, report_only=report_only)
+    if not policies:
+        policies = [parse(raw, report_only=report_only)]
 
-    findings = analyze(policy)
-    grade, score = score_policy(policy)
+    analyzed: list[tuple[Policy, list, str, int]] = []
+    for policy in policies:
+        findings = analyze(policy)
+        grade, score = score_policy(policy)
+        analyzed.append((policy, findings, grade, score))
 
-    baseline = _resolve_baseline(baseline_path, update_baseline_flag, targets={POLICY_KEY: policy})
+    baseline_targets = {
+        (POLICY_KEY if index == 0 else f"{POLICY_KEY}#{index + 1}"): policy
+        for index, (policy, _findings, _grade, _score) in enumerate(analyzed)
+    }
+    baseline = _resolve_baseline(baseline_path, update_baseline_flag, targets=baseline_targets)
     if update_baseline_flag:
         return
 
+    pooled = [finding for _policy, findings, _grade, _score in analyzed for finding in findings]
+
     if fmt in ("json-v1", "sarif"):
-        _output_findings(findings, fmt, stable_json_tool="csp_analyze", output_path=output_path)
+        _output_findings(pooled, fmt, stable_json_tool="csp_analyze", output_path=output_path)
+        gate_failed = False
+        for index, (policy, findings, grade, _score) in enumerate(analyzed):
+            key = POLICY_KEY if index == 0 else f"{POLICY_KEY}#{index + 1}"
+            label = "" if len(analyzed) == 1 else f"policy #{index + 1}"
+            if _gate_policy(
+                policy,
+                findings,
+                fail_on=fail_on,
+                min_grade=min_grade,
+                grade=grade,
+                label=label,
+                baseline=baseline,
+                baseline_key=key,
+            ):
+                gate_failed = True
+        if gate_failed:
+            sys.exit(GATE_EXIT_CODE)
+        return
+
+    for index, (policy, findings, grade, score) in enumerate(analyzed):
+        if index:
+            console.print()
+        if len(analyzed) > 1:
+            console.print(f"[bold]Policy #{index + 1}[/bold]")
+        console.print()
+        format_policy_summary(policy, console)
+        console.print()
+
+        # Machine-readable findings are pooled below when several policies share one input.
+        if len(analyzed) == 1 or fmt not in ("json",):
+            _output_findings(findings, fmt, stable_json_tool="csp_analyze", output_path=output_path)
+
+        if fmt != "json":
+            format_grade(grade, score, console)
+
+            counts = {}
+            for f in findings:
+                counts[f.severity.value] = counts.get(f.severity.value, 0) + 1
+            if counts:
+                parts = [f"{v} {k}" for k, v in counts.items()]
+                console.print(f"[bold]Total: {len(findings)} findings[/bold] ({', '.join(parts)})")
+
+    if len(analyzed) > 1 and fmt == "json":
+        _output_findings(pooled, fmt, stable_json_tool="csp_analyze", output_path=output_path)
+
+    gate_failed = False
+    for index, (policy, findings, grade, _score) in enumerate(analyzed):
+        key = POLICY_KEY if index == 0 else f"{POLICY_KEY}#{index + 1}"
+        label = "" if len(analyzed) == 1 else f"policy #{index + 1}"
         if _gate_policy(
             policy,
             findings,
             fail_on=fail_on,
             min_grade=min_grade,
             grade=grade,
+            label=label,
             baseline=baseline,
+            baseline_key=key,
         ):
-            sys.exit(GATE_EXIT_CODE)
-        return
-
-    console.print()
-    format_policy_summary(policy, console)
-    console.print()
-
-    _output_findings(findings, fmt, stable_json_tool="csp_analyze", output_path=output_path)
-
-    # Grade and summary
-    if fmt != "json":
-        format_grade(grade, score, console)
-
-        counts = {}
-        for f in findings:
-            counts[f.severity.value] = counts.get(f.severity.value, 0) + 1
-        if counts:
-            parts = [f"{v} {k}" for k, v in counts.items()]
-            console.print(f"[bold]Total: {len(findings)} findings[/bold] ({', '.join(parts)})")
-
-    if _gate_policy(
-        policy,
-        findings,
-        fail_on=fail_on,
-        min_grade=min_grade,
-        grade=grade,
-        baseline=baseline,
-    ):
+            gate_failed = True
+    if gate_failed:
         sys.exit(GATE_EXIT_CODE)
 
 
@@ -782,9 +818,11 @@ def bypass_cmd(
 ):
     """Find potential CSP bypasses."""
     raw = _read_csp_input(csp, file_path)
-    policy = parse(raw)
+    policies = parse_list(raw) or [parse(raw)]
 
-    findings = find_bypasses(policy, check_live=check_live, probe_delay=probe_delay)
+    findings = []
+    for policy in policies:
+        findings.extend(find_bypasses(policy, check_live=check_live, probe_delay=probe_delay))
     _output_findings(findings, fmt, stable_json_tool="csp_bypass")
 
     if fmt not in ("json", "json-v1", "sarif"):
@@ -1669,21 +1707,23 @@ def auto(
             )
 
     if (auto_nonce or nonce) and (resources.inline_scripts or resources.inline_styles):
-        nonce_val = (
-            resources.inline_scripts[0].nonce
-            if resources.inline_scripts
-            else (resources.inline_styles[0].nonce if resources.inline_styles else None)
-        )
-        if nonce_val:
-            console.print(f"\n[bold]Nonce value:[/bold] {nonce_val}")
+        script_nonce = resources.inline_scripts[0].nonce if resources.inline_scripts else None
+        style_nonce = resources.inline_styles[0].nonce if resources.inline_styles else None
+        shown = script_nonce or style_nonce
+        if shown:
+            if script_nonce and style_nonce and script_nonce != style_nonce:
+                console.print(f"\n[bold]Script nonce:[/bold] {script_nonce}")
+                console.print(f"[bold]Style nonce:[/bold] {style_nonce}")
+            else:
+                console.print(f"\n[bold]Nonce value:[/bold] {shown}")
             console.print("[bold]Add this attribute to your inline tags:[/bold]")
-            if resources.inline_scripts:
+            if resources.inline_scripts and script_nonce:
                 console.print(
-                    f'  [cyan]<script nonce="{nonce_val}">[/cyan] — {len(resources.inline_scripts)} inline script(s)'
+                    f'  [cyan]<script nonce="{script_nonce}">[/cyan] — {len(resources.inline_scripts)} inline script(s)'
                 )
-            if resources.inline_styles:
+            if resources.inline_styles and style_nonce:
                 console.print(
-                    f'  [cyan]<style nonce="{nonce_val}">[/cyan] — {len(resources.inline_styles)} inline style(s)'
+                    f'  [cyan]<style nonce="{style_nonce}">[/cyan] — {len(resources.inline_styles)} inline style(s)'
                 )
 
     # Warnings when using unsafe-inline

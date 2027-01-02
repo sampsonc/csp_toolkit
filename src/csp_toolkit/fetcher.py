@@ -8,7 +8,7 @@ import httpx
 from bs4 import BeautifulSoup
 
 from .models import Policy
-from .parser import parse, parse_meta
+from .parser import parse_list, parse_meta
 
 
 @dataclass
@@ -84,15 +84,17 @@ def fetch_csp(
         raw = raw.strip()
         if not raw:
             continue
-        result.csp_headers.append(raw)
-        result.policies.append(parse(raw, report_only=False))
+        for policy in parse_list(raw, report_only=False):
+            result.csp_headers.append(policy.raw)
+            result.policies.append(policy)
 
     for raw in response.headers.get_list("content-security-policy-report-only"):
         raw = raw.strip()
         if not raw:
             continue
-        result.csp_report_only_headers.append(raw)
-        result.policies.append(parse(raw, report_only=True))
+        for policy in parse_list(raw, report_only=True):
+            result.csp_report_only_headers.append(policy.raw)
+            result.policies.append(policy)
 
     # Extract CSP from <meta> tags
     content_type = response.headers.get("content-type", "")

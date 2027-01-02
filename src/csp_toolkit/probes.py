@@ -8,7 +8,7 @@ from enum import Enum
 import httpx
 
 from .models import Policy
-from .parser import parse
+from .parser import parse_list
 
 
 class NonceReuseStatus(Enum):
@@ -71,19 +71,21 @@ def detect_nonce_reuse(
                     if not csp_header:
                         continue
 
-                    policy = parse(csp_header, report_only=report_only)
-                    for dname in ("script-src", "default-src", "style-src"):
-                        directive = policy.get_directive(dname)
-                        if directive is None:
-                            continue
-                        for source in directive.sources:
-                            if source.raw.lower().startswith("'nonce-") and source.raw.endswith(
-                                "'"
-                            ):
-                                nonce_val = source.raw[7:-1]  # Strip 'nonce-' and trailing '
-                                nonces.append(nonce_val)
-                                directive_name = dname
-                                found_nonce = True
+                    for policy in parse_list(csp_header, report_only=report_only):
+                        for dname in ("script-src", "default-src", "style-src"):
+                            directive = policy.get_directive(dname)
+                            if directive is None:
+                                continue
+                            for source in directive.sources:
+                                if source.raw.lower().startswith("'nonce-") and source.raw.endswith(
+                                    "'"
+                                ):
+                                    nonce_val = source.raw[7:-1]  # Strip 'nonce-' and trailing '
+                                    nonces.append(nonce_val)
+                                    directive_name = dname
+                                    found_nonce = True
+                                    break
+                            if found_nonce:
                                 break
                         if found_nonce:
                             break
