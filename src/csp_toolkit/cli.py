@@ -21,7 +21,7 @@ from .explain import explain_json, explain_policy
 from .export_ops import format_findings_sarif_json, format_findings_stable_json
 from .diff import diff_headers
 from .discover import discover_resources, generate_csp
-from .fetcher import FetchResult, fetch_csp
+from .fetcher import FetchResult, fetch_csp, validate_headers
 from .generator import CSPBuilder
 from .harden import LEVELS, harden_json, harden_policy
 from .models import Policy, Severity
@@ -57,7 +57,7 @@ from .violations import (
     suggest_violation_fixes,
     violations_summary_json,
 )
-from .scanner import results_to_csv, results_to_json, scan_urls
+from .scanner import _host_key, results_to_csv, results_to_json, scan_urls
 from .subdomain import check_subdomains
 from ._version import __version__
 
@@ -115,6 +115,41 @@ FAIL_ON_CHOICES = [s.value for s in _SEVERITY_ORDER] + ["none"]
 # Exit code for a violated policy gate. Deliberately not 1 (runtime error) or 2
 # (Click usage error) so CI can tell a real failure from a policy regression.
 GATE_EXIT_CODE = 3
+
+
+_CREDENTIAL_HEADERS = {"authorization", "cookie", "proxy-authorization"}
+
+
+def _parse_headers(values: tuple[str, ...], urls: list[str]) -> dict[str, str]:
+    """Parse ``--header`` values, without repeating a value in any error message."""
+    headers: dict[str, str] = {}
+    for item in values:
+        name, separator, value = item.partition(":")
+        if not separator:
+            raise click.UsageError("--header must look like 'Name: value'")
+        name = name.strip()
+        if name.lower() in {existing.lower() for existing in headers}:
+            raise click.UsageError(f"--header {name} is given more than once")
+        headers[name] = value.strip()
+    try:
+        validate_headers(headers)
+    except ValueError as exc:
+        raise click.UsageError(f"--header: {exc}") from exc
+
+    credentials = [name for name in headers if name.lower() in _CREDENTIAL_HEADERS]
+    if credentials and len({_host_key(url) for url in urls}) > 1:
+        raise click.UsageError(
+            f"--header {credentials[0]} would be sent to several hosts. "
+            "Run the command once per host."
+        )
+    return headers
+
+
+def _warn_headers_withheld(url: str, final_url: str) -> None:
+    click.echo(
+        f"{url}: redirected to {final_url}, which did not receive the --header values",
+        err=True,
+    )
 
 
 def _findings_at_or_above(findings: list, threshold: str) -> list:
@@ -565,6 +600,14 @@ def analyze_cmd(
     is_flag=True,
     help="Record each URL's current findings to --baseline and exit without gating",
 )
+@click.option(
+    "--header",
+    "-H",
+    "header_values",
+    multiple=True,
+    metavar="'NAME: VALUE'",
+    help="Extra request header, repeatable. Not sent to other hosts on a redirect.",
+)
 def fetch(
     urls: tuple[str, ...],
     do_analyze: bool,
@@ -580,10 +623,12 @@ def fetch(
     output_path: str | None,
     baseline_path: str | None,
     update_baseline_flag: bool,
+    header_values: tuple[str, ...],
 ):
     """Fetch and display CSP headers from one or more URLs."""
     if update_baseline_flag and not baseline_path:
         raise click.UsageError("--update-baseline requires --baseline <file>")
+    headers = _parse_headers(header_values, list(urls))
 
     baseline = None
     if baseline_path and not update_baseline_flag:
@@ -607,13 +652,16 @@ def fetch(
             console.print("\n" + "=" * 70 + "\n")
 
         try:
-            result = fetch_csp(url, verify_ssl=not no_verify_ssl)
+            result = fetch_csp(url, verify_ssl=not no_verify_ssl, headers=headers)
         except Exception as e:
             console.print(f"[red]Error fetching {url}: {e}[/red]")
             if gating or fail_on_missing_csp:
                 click.echo(f"{url}: FAIL: fetch error: {e}", err=True)
                 gate_failed = True
             continue
+
+        if result.headers_withheld:
+            _warn_headers_withheld(result.url, result.final_url)
 
         console.print(f"\n[bold]URL:[/bold] {result.url}")
         if result.final_url != result.url:
@@ -903,6 +951,14 @@ def generate(preset: str, add_source: tuple[str, ...], fmt: str, nonce: str | No
     show_default=True,
     help="Seconds to wait between requests to the same host",
 )
+@click.option(
+    "--header",
+    "-H",
+    "header_values",
+    multiple=True,
+    metavar="'NAME: VALUE'",
+    help="Extra request header, repeatable. Not sent to other hosts on a redirect.",
+)
 def scan(
     urls: tuple[str, ...],
     file_path: str | None,
@@ -911,6 +967,7 @@ def scan(
     timeout: float,
     concurrency: int,
     host_delay: float,
+    header_values: tuple[str, ...],
 ):
     """Scan multiple URLs and rank by CSP weakness.
 
@@ -929,6 +986,8 @@ def scan(
         click.echo("Error: provide URLs as arguments or via --file", err=True)
         sys.exit(1)
 
+    headers = _parse_headers(header_values, url_list)
+
     if fmt == "table":
         console.print(f"[bold]Scanning {len(url_list)} URLs...[/bold]\n")
 
@@ -938,7 +997,11 @@ def scan(
         verify_ssl=not no_verify_ssl,
         concurrency=concurrency,
         host_delay=host_delay,
+        headers=headers,
     )
+    for r in results:
+        if r.headers_withheld:
+            _warn_headers_withheld(r.url, r.final_url)
 
     if fmt == "csv":
         click.echo(results_to_csv(results))

@@ -82,4 +82,5 @@ csp = csp_toolkit.CSPBuilder.strict(nonce="abc123").build()
 
 # Fetch live
 result = csp_toolkit.fetch_csp("https://example.com")
+result = csp_toolkit.fetch_csp("https://example.com", headers={"Cookie": "session=..."})
 ```

@@ -116,6 +116,9 @@ csp-toolkit fetch https://example.com --all --check-live
 # Skip SSL verification
 csp-toolkit fetch https://example.com --all --no-verify-ssl
 
+# Check a page behind a login
+csp-toolkit fetch https://app.example.com/account -H "Cookie: session=$SESSION" --all
+
 # CI gating against a live target (exit 3 on a violated gate)
 csp-toolkit fetch https://staging.example.com --fail-on high --min-grade B
 
@@ -130,6 +133,15 @@ csp-toolkit fetch https://a.example.com https://b.example.com \
 `--fail-on` and `--min-grade` imply `--analyze`, and use the same exit codes as
 `analyze` (`3` = gate violated). Report-Only policies are reported but never
 gated — they are advisory by definition.
+
+`fetch` and `scan` accept `-H`/`--header` more than once:
+
+- Headers go only to the site you asked for, including its upgrade from HTTP to
+  HTTPS. If it redirects to another host, they are not sent there, and a warning
+  says so.
+- `Cookie` and `Authorization` are refused when the URLs cover several hosts. Any
+  other header, such as `X-Api-Key`, is sent to every host you list.
+- Live probes (`--check-live`) never send them.
 
 ### `scan` — Batch scan and rank targets
 
@@ -146,6 +158,9 @@ csp-toolkit scan -f targets.txt -o json
 
 # Scan 20 hosts at once, waiting 2 seconds between URLs on the same host
 csp-toolkit scan -f targets.txt --concurrency 20 --host-delay 2
+
+# Identify your traffic, as some bug bounty programs require
+csp-toolkit scan -f targets.txt -H "X-Bug-Bounty: my-handle"
 ```
 
 Five hosts are scanned at once by default. URLs on the same host are always
@@ -483,6 +498,7 @@ csp = csp_toolkit.CSPBuilder.strict(nonce="abc123").build()
 
 # Fetch live
 result = csp_toolkit.fetch_csp("https://example.com")
+result = csp_toolkit.fetch_csp("https://example.com", headers={"Cookie": "session=..."})
 ```
 
 ## Analyzer Checks (29)
