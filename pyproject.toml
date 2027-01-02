@@ -10,11 +10,21 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11.5"
 authors = [{ name = "Carl Sampson", email = "chs@chs.us" }]
-keywords = ["csp", "security", "content-security-policy", "bug-bounty", "web-security"]
+keywords = [
+    "csp", "security", "content-security-policy", "bug-bounty", "web-security",
+    "xss", "pentesting", "sarif", "cli", "github-actions",
+]
 classifiers = [
-    "Development Status :: 3 - Alpha",
-    "Topic :: Security",
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Security",
 ]
 dependencies = [
     "click>=8.0",
@@ -30,6 +40,8 @@ dependencies = [
 Homepage = "https://chs.us/2026/03/csp-toolkit/"
 Repository = "https://github.com/sampsonc/csp_toolkit"
 Documentation = "https://sampsonc.github.io/csp_toolkit/"
+Changelog = "https://github.com/sampsonc/csp_toolkit/blob/main/CHANGELOG.md"
+Issues = "https://github.com/sampsonc/csp_toolkit/issues"
 Author = "https://chs.us"
 
 [project.optional-dependencies]
