@@ -1,4 +1,4 @@
-# Analyzer Checks (24)
+# Analyzer Checks (23)
 
 | Severity | Check |
 |----------|-------|
@@ -26,4 +26,3 @@
 | LOW | IP address sources |
 | INFO | Report-Only mode |
 | INFO | Missing `require-trusted-types-for` |
-| INFO | Missing `navigate-to` |

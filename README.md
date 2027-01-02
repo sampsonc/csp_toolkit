@@ -2,7 +2,7 @@
 
 Parse, analyze, generate, and find bypasses in Content Security Policy headers.
 
-A Python library and CLI tool for security researchers and bug bounty hunters. Auto-generate CSPs by crawling a website, analyze policies with 24 weakness checks, find bypasses against a database of 79 domains (66 JSONP + 13 CDNs), score policies A+ to F, emit a hardened policy, ratchet CI gates against a baseline, diff policies, detect nonce reuse, and more.
+A Python library and CLI tool for security researchers and bug bounty hunters. Auto-generate CSPs by crawling a website, analyze policies with 23 weakness checks, find bypasses against a database of 79 domains (66 JSONP + 13 CDNs), score policies A+ to F, emit a hardened policy, ratchet CI gates against a baseline, diff policies, detect nonce reuse, and more.
 
 Background on why I built it and how the checks were chosen: [csp-toolkit: CSP Header Analysis at Scale](https://chs.us/2026/03/csp-toolkit/).
 
@@ -186,7 +186,7 @@ csp-toolkit monitor -f targets.txt
 csp-toolkit history https://facebook.com
 ```
 
-Stores snapshots in `~/.csp-toolkit/snapshots/`. Alerts when policies are weakened, strengthened, or removed.
+Stores snapshots in `~/.csp-toolkit/snapshots/`. Alerts when policies are weakened, strengthened, or removed, or switch between enforced and Report-Only. A new nonce value is not reported as a change. When a site sends several enforced policies, they are combined first.
 
 ### `nonce-check` — Detect static nonce reuse
 
@@ -472,7 +472,7 @@ csp = csp_toolkit.CSPBuilder.strict(nonce="abc123").build()
 result = csp_toolkit.fetch_csp("https://example.com")
 ```
 
-## Analyzer Checks (24)
+## Analyzer Checks (23)
 
 | Severity | Check |
 |----------|-------|
@@ -500,7 +500,6 @@ result = csp_toolkit.fetch_csp("https://example.com")
 | LOW | IP address sources |
 | INFO | Report-Only mode |
 | INFO | Missing `require-trusted-types-for` |
-| INFO | Missing `navigate-to` |
 
 ## Bypass Database
 

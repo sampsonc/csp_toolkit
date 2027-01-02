@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from .models import Directive, HostParts, Policy, Source, SourceType, parse_host_source
 from .parser import parse
 
@@ -236,8 +238,7 @@ def combine_policies(policies: list[Policy]) -> tuple[Policy, list[str]]:
     if not policies:
         return Policy(raw=""), warnings
     if len(policies) == 1:
-        p = policies[0]
-        return Policy(raw=p.raw, directives=dict(p.directives), report_only=p.report_only), warnings
+        return replace(policies[0], directives=dict(policies[0].directives)), warnings
 
     names: set[str] = set()
     for p in policies:
@@ -272,8 +273,28 @@ def combine_policies(policies: list[Policy]) -> tuple[Policy, list[str]]:
         out[name] = Directive(name=name, sources=acc)
 
     raw = "; ".join(str(out[k]) for k in sorted(out.keys()))
-    combined = Policy(raw=raw, directives=out, report_only=False)
+    # A directive ignored in <meta> is no gap if another policy in the stack sets it.
+    ignored = {n for p in policies for n in p.ignored_directives} - out.keys()
+    combined = Policy(
+        raw=raw,
+        directives=out,
+        report_only=False,
+        delivery="meta" if all(p.delivery == "meta" for p in policies) else "header",
+        ignored_directives=tuple(sorted(ignored)),
+    )
     return combined, warnings
+
+
+def policy_in_force(policies: list[Policy]) -> Policy | None:
+    """The single policy that best describes a response carrying *policies*.
+
+    Every enforced policy applies, so they are combined. Report-Only policies
+    block nothing and are only used, first one first, when none is enforced.
+    """
+    enforced = [p for p in policies if not p.report_only]
+    if enforced:
+        return combine_policies(enforced)[0]
+    return policies[0] if policies else None
 
 
 def combine_enforced_header_policies(csp_strings: list[str]) -> tuple[Policy, list[str]]:

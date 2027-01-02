@@ -5,6 +5,24 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+**Upgrade note:** `scan`, `subdomains`, and `monitor` grade all enforced policies together, so sites that send more than one may get a different grade. `monitor` may report one change for those sites on its first run after upgrading.
+
+### Fixed
+
+- **`monitor` reports unchanged sites as "No change".** It printed "Error checking" for them, the same as for a failed request. Real errors now include the reason, available to library users as `Snapshot.error`.
+- **`monitor` no longer alerts when only the nonce value changed.** Sites that correctly send a new nonce per response were reported as changed on every run.
+- **`monitor` keeps a separate history for each URL.** URLs such as `/a_b` and `/a/b`, or the `http` and `https` versions of a page, shared one file. Existing histories are still read, and mixed ones are separated.
+- **`monitor` alerts when a policy switches between enforced and Report-Only.**
+- **`scan`, `subdomains`, and `monitor` combine every enforced policy.** They graded only the first, so a site sending `frame-ancestors 'self'` followed by a strict policy got an F.
+- **`scan` and `subdomains` write only data to stdout with `-o json` and `-o csv`.** A status line came first and made the output invalid.
+- **Combined policies keep the record of directives ignored in `<meta>`**, so that finding is no longer lost.
+
+### Removed
+
+- **The `missing-navigate-to` check.** `navigate-to` was removed from the CSP specification. The finding was INFO, so grades do not change.
+
 ## [0.10.2] - 2027-01-01
 
 **Upgrade note:** some grades change on unchanged policies. Policies that allow scripts from any origin score lower, and CI gates and baselines may report new findings for them. Policies that use `'strict-dynamic'` with fallback sources score higher.
