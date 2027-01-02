@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**Upgrade note:** policies that let an attacker run any script now grade D at best, so CI gates that use `--min-grade` may start failing. For example, `script-src https:` with everything else locked down drops from B to D. Findings and `--fail-on` gates do not change.
+
 ### Added
+
+- **Bypass findings say when their database entry was last checked** and whether it worked. In the first check, 52 of 100 entries were live, 43 answered with something else, and 5 did not respond. No entries were removed.
+- **`tools/check_bypass_db.py`** checks every entry, and a monthly workflow reports the results.
 
 - **`scan --concurrency`** scans several hosts at once. URLs on the same host are still scanned one at a time, and `--host-delay` adds a pause between them. `scan_urls()` takes the same options and stays sequential by default.
 - **`monitor -o json`** reports the status, grades, and directive changes for each URL.
@@ -16,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Scores are capped at 69 (D) when any script can run.** This applies to a missing `script-src`, and to `'unsafe-inline'`, `data:`, `https:`, `http:`, `*`, and similar sources when browsers act on them. Previously one such source cost 15 or 30 points, so an otherwise strict policy still got a B or C.
+- **The browser extension runs the same checks and scoring as `analyze`.** It was missing policy linting, the 0.10.1 fixes, and most LOW checks. It also handles pages that send several policies, where it used to grade only the last header. Arbitrary-hosting findings are still shown but no longer scored, as in the CLI.
 - **The `scan` command scans five hosts at once by default.** Use `--concurrency 1` for the previous behavior.
 - **`monitor` reports any change that lowers the score as weakened.** Adding `script-src *` under a strict `default-src` was reported as strengthened, because a directive was added. Losing only `report-uri` or `report-to` is now a plain change.
 

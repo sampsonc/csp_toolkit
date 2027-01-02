@@ -8,7 +8,7 @@ A Chrome extension that shows a CSP grade badge on every page you visit.
 2. Enable "Developer mode"
 3. Click "Load unpacked" and select the `browser-extension/` directory
 
-The badge shows the CSP grade (A+ to F) with color coding. Click it to see the full findings list, score, and raw CSP header. All analysis runs locally — no network requests.
+The badge shows the CSP grade (A+ to F) with color coding. Click it to see the full findings list, score, and raw CSP header. It runs the same checks and scoring as `analyze`. When a page sends several policies, it shows the strictest one. All analysis runs locally — no network requests.
 
 ## Nuclei Templates
 

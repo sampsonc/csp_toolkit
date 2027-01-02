@@ -1,0 +1,502 @@
+{
+  "accounts.google.com/o/oauth2/revoke?callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "ajax.googleapis.com#angularjs": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "ajax.googleapis.com#dojo": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "ajax.googleapis.com#jquery-ui": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "ajax.googleapis.com/ajax/libs/angularjs/1.5.8/angular.min.js": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "api.bing.com/osjson.aspx?query=test&jsonp=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "api.dailymotion.com/video/x1234?fields=id,title&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "api.flickr.com/services/feeds/photos_public.gne?format=json&jsoncallback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "api.foursquare.com/v2/venues/search?callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "api.github.com/?callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "api.instagram.com/oembed?url=https://instagram.com/p/xxx&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "api.mixpanel.com/track/?data=e30%3D&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "api.openstreetmap.org/api/0.6/notes/search.json?q=test&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "api.pinterest.com/v1/urls/count.json?url=http://example.com&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "api.soundcloud.com/oembed?url=https://soundcloud.com/test&format=js&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "api.tumblr.com/v2/blog/test.tumblr.com/info?callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "api.twitter.com/1/urls/count.json?url=http://example.com&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "api.vimeo.com/api/oembed.json?url=https://vimeo.com/1&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "api.wordpress.com/oembed/?url=https://wordpress.com/test&for=wpcom&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "apis.google.com/js/platform.js?onload=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "books.google.com/books?jscmd=viewapi&bibkeys=ISBN:1234&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "buttons.reddit.com/button_info.html?url=http://example.com&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "cdn.bootcss.com#angularjs": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cdn.jsdelivr.net#angularjs": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cdn.jsdelivr.net#emberjs-debug": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cdn.jsdelivr.net#knockout": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cdn.jsdelivr.net#lodash": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cdn.jsdelivr.net#vue": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cdn.rawgit.com#any": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "cdn.segment.com/analytics.js/v1/key/analytics.min.js": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "cdn.statically.io#any": {
+    "checked": "2027-01-02",
+    "status": "unreachable",
+    "verified": null
+  },
+  "cdn.staticfile.org#angularjs": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cdn.syndication.twimg.com/timeline/profile?callback=CALLBACK&screen_name=twitter": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "cdnjs.cloudflare.com#angularjs": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cdnjs.cloudflare.com#dojo": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "cdnjs.cloudflare.com#ember": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cdnjs.cloudflare.com#handlebars": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cdnjs.cloudflare.com#knockout": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cdnjs.cloudflare.com#lodash": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cdnjs.cloudflare.com#mithril": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cdnjs.cloudflare.com#prototype": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cdnjs.cloudflare.com#underscore": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cdnjs.cloudflare.com#vue": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "challenges.cloudflare.com/turnstile/v0/api.js?onload=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "clients1.google.com/complete/search?client=chrome&q=test&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "clients6.google.com/complete/search?client=chrome&q=test&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "code.jquery.com#jquery": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "connect.facebook.net/en_US/all.js": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "connect.facebook.net/en_US/sdk.js": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "content.googleapis.com/discovery/v1/apis?callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "cse.google.com/cse.js?cx=CSEID&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "embed.spotify.com/oembed?url=https://open.spotify.com/track/xxx&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "en.wikipedia.org/w/api.php?action=opensearch&format=json&callback=CALLBACK&search=test": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "gdata.youtube.com/feeds/api/videos?v=2&alt=json-in-script&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "gitcdn.xyz#any": {
+    "checked": "2027-01-02",
+    "status": "unreachable",
+    "verified": null
+  },
+  "graph.facebook.com/me?callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "graph.facebook.com/v18.0/me?callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "js.stripe.com/v3/": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "lib.sinaapp.com#angularjs": {
+    "checked": "2027-01-02",
+    "status": "unreachable",
+    "verified": null
+  },
+  "login.microsoftonline.com/common/userrealm/?user=test@test.com&checkForMicrosoftAccount=true&api-version=2.0&json_callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "maps.google.com/maps/api/js?callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "maps.googleapis.com/maps/api/js?callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "noembed.com/embed?url=http://youtube.com/watch?v=xxx&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "oembed.com/providers.json?callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "open.spotify.com/oembed?url=https://open.spotify.com/track/xxx&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "photon.komoot.io/api/?q=berlin&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "platform.linkedin.com/in.js": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "platform.twitter.com/widgets.js": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "player.twitch.tv/js/embed/v1.js": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "player.vimeo.com/video/1?callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "public-api.wordpress.com/oembed/?url=https://wordpress.com/test&for=wpcom&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "publish.twitter.com/oembed?url=https://twitter.com/jack/status/20&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "raw.githubusercontent.com#any": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "search.yahoo.com/sugg/gossip/gossip-us-ura/?output=sd1&appid=search&nresults=5&command=test&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "stackpath.bootstrapcdn.com#angularjs": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "static.hotjar.com/c/hotjar-xxx.js?sv=6": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "stats.wp.com/e-latest.js": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "suggestqueries.google.com/complete/search?client=firefox&q=test&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "tiles.pinterest.com/v3/pidgets/boards/pins/?callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unreachable",
+    "verified": null
+  },
+  "translate.googleapis.com/translate_a/l?client=dict-chrome-ex&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "unpkg.com#angularjs": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "unpkg.com#knockout": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "unpkg.com#react-dev": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "unpkg.com#vue": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "uss.yahoo.com/gossip-us-east?output=json&command=test&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unreachable",
+    "verified": null
+  },
+  "vimeo.com/api/oembed.json?url=https://vimeo.com/1&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "widgets.pinterest.com/v1/urls/count.json?url=http://example.com&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "www.bing.com/AS/Suggestions?qry=test&cb=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "www.facebook.com/plugins/like.php?href=http://example.com&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "www.google-analytics.com/analytics.js": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "www.google.com/complete/search?client=chrome&q=test&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "www.google.com/jsapi?callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "www.googleapis.com/customsearch/v1?callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "www.gstatic.com/recaptcha/releases/xxx/recaptcha__en.js": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "www.linkedin.com/countserv/count/share?url=http://example.com&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "www.recaptcha.net/recaptcha/api.js?onload=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "www.reddit.com/buttons/button1.html?url=http://example.com&jsonp=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "www.slideshare.net/api/oembed/2?url=https://www.slideshare.net/test&format=jsonp&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "www.tumblr.com/svc/post/share?url=http://example.com&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  },
+  "www.youtube.com/oembed?url=http://www.youtube.com/watch?v=dQw4w9WgXcQ&format=json&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "unconfirmed",
+    "verified": null
+  }
+}
