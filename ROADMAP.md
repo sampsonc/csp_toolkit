@@ -12,7 +12,7 @@ Security-research and bug-bounty oriented work for **csp-toolkit**. Priorities a
 
 Details: [CHANGELOG.md](CHANGELOG.md) (0.6.0).
 
-## Shipped — 0.7.x – 0.11.x
+## Shipped — 0.7.x – 0.12.x
 
 | Version | Theme | Delivered |
 |---------|-------|-----------|
@@ -26,8 +26,9 @@ Details: [CHANGELOG.md](CHANGELOG.md) (0.6.0).
 | **0.10.1** | High-severity analysis fixes | Empty policies grade F and fail gates; `https:` / `*` script sources match bypass-database hosts; comma-separated policies are split; invalid hashes are ignored; `object-src 'none'` mixed with other sources is flagged; `script-src-elem` alone is not treated as unrestricted; `auto --auto-nonce` shares one nonce for scripts and styles. |
 | **0.10.2** | Grading accuracy | `http:`, `https://*`, `*:443`, and `*.com` script sources are HIGH (new `any-origin-script` check, 24 total); sources ignored because of `'strict-dynamic'` are INFO; stacked policies are intersected by what their sources match and keep directives without a fallback. |
 | **0.11.0** | Policy linting & command fixes | Six checks for typos, missing semicolons, unquoted keywords, invalid sources, misplaced `'none'`, and duplicates (29 checks total); `monitor` separates unchanged from failed, ignores new nonce values, and keeps one history per URL; `scan` / `subdomains` / `monitor` combine all enforced policies; `missing-navigate-to` retired. |
+| **0.12.0** | Automation & grading | `scan --concurrency` / `--host-delay`; `monitor -o json` / `--fail-on-weakened`; scores capped at D when any script can run; bypass findings quote when their database entry was last checked, with a monthly check; browser extension runs every `analyze` check with identical scoring. |
 
-Details: [CHANGELOG.md](CHANGELOG.md) (0.7.0–0.11.0).
+Details: [CHANGELOG.md](CHANGELOG.md) (0.7.0–0.12.0).
 
 ## Planned — Future Releases
 

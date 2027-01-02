@@ -5,7 +5,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.12.0] - 2027-01-01
 
 **Upgrade note:** policies that let an attacker run any script now grade D at best, so CI gates that use `--min-grade` may start failing. For example, `script-src https:` with everything else locked down drops from B to D. Findings and `--fail-on` gates do not change.
 
@@ -13,7 +13,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Bypass findings say when their database entry was last checked** and whether it worked. In the first check, 52 of 100 entries were live, 43 answered with something else, and 5 did not respond. No entries were removed.
 - **`tools/check_bypass_db.py`** checks every entry, and a monthly workflow reports the results.
-
 - **`scan --concurrency`** scans several hosts at once. URLs on the same host are still scanned one at a time, and `--host-delay` adds a pause between them. `scan_urls()` takes the same options and stays sequential by default.
 - **`monitor -o json`** reports the status, grades, and directive changes for each URL.
 - **`monitor --fail-on-weakened`** exits 3 when an enforced policy got weaker, was removed, or became Report-Only, and 1 when a URL could not be checked. Without it, `monitor` still exits 0.
