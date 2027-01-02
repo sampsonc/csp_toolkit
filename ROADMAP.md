@@ -23,8 +23,9 @@ Details: [CHANGELOG.md](CHANGELOG.md) (0.6.0).
 | **0.8.2** | Delivery-aware parsing & worker-src | `parse_meta` drops `report-uri` / `frame-ancestors` / `sandbox` (ignored in `<meta>`) instead of crediting them; `Policy.delivery` / `Policy.ignored_directives`; two new checks (missing `worker-src` inheriting a broader `child-src`; meta-ignored directives) bring the analyzer to 23. |
 | **0.9.0** | Ratcheting, explanation, and repair | `--baseline` / `--update-baseline` regression gating for `analyze` / `fetch` plus a `baseline` Action input; `explain` resolves real CSP3 fallback chains; `harden` emits a tightened policy with per-change risk labels; stable finding fingerprints (json-v1 1.1, SARIF `ruleId` = check id); `effective_directive` fixed to follow the real fallback chains. |
 | **0.10.0** | `-elem` / `-attr` coverage | `analyze`, `bypass`, and the browser extension evaluate `script-src-elem` / `script-src-attr`, and `analyze` the `style-src` equivalents; overridden `script-src` findings are capped at MEDIUM; `certifi` floor and Python 3.11.5 minimum. |
+| **0.10.1** | High-severity analysis fixes | Empty policies grade F and fail gates; `https:` / `*` script sources match bypass-database hosts; comma-separated policies are split; invalid hashes are ignored; `object-src 'none'` mixed with other sources is flagged; `script-src-elem` alone is not treated as unrestricted; `auto --auto-nonce` shares one nonce for scripts and styles. |
 
-Details: [CHANGELOG.md](CHANGELOG.md) (0.7.0–0.10.0).
+Details: [CHANGELOG.md](CHANGELOG.md) (0.7.0–0.10.1).
 
 ## Planned — Future Releases
 
