@@ -36,6 +36,33 @@ def _load_bypass_patterns() -> dict:
         return json.load(f)
 
 
+@lru_cache(maxsize=1)
+def _load_verification() -> dict:
+    with open(_DATA_DIR / "verification.json") as f:
+        return json.load(f)
+
+
+def _verification_note(key: str) -> str:
+    """When the maintainers last saw a database entry work.
+
+    Written by tools/check_bypass_db.py. Keys are ``domain/path`` for JSONP
+    endpoints and ``domain#library`` for gadgets.
+    """
+    entry = _load_verification().get(key)
+    if entry is None:
+        return "Database entry never verified."
+    if entry["status"] == "live":
+        return f"Database entry last verified: {entry['checked']}."
+    reason = {
+        "unreachable": "the host did not respond",
+        "unconfirmed": "the host responded, but not with the expected script",
+    }[entry["status"]]
+    note = f"Database entry not confirmed on {entry['checked']}: {reason}."
+    if entry.get("verified"):
+        note += f" It last worked on {entry['verified']}."
+    return note
+
+
 def find_bypasses(
     policy: Policy,
     *,
@@ -222,7 +249,8 @@ def _check_jsonp_bypasses(policy: Policy) -> list[Finding]:
                         f"The whitelisted source '{host}' matches {db_domain} which has "
                         f"a known JSONP endpoint: {ep['path']}\n"
                         f"Notes: {ep['notes']}\n\n"
-                        f"Payload: <script src='https://{db_domain}{ep['path'].replace('CALLBACK', 'alert(document.domain)//')}'></script>"
+                        f"Payload: <script src='https://{db_domain}{ep['path'].replace('CALLBACK', 'alert(document.domain)//')}'></script>\n\n"
+                        f"{_verification_note(db_domain + ep['path'])}"
                     ),
                     bypass_type="jsonp",
                 )
@@ -265,7 +293,8 @@ def _check_cdn_gadgets(policy: Policy) -> list[Finding]:
                         f"{gadget['library']}.\n"
                         f"Technique: {gadget['technique']}\n"
                         f"Payload: {gadget['payload']}\n"
-                        f"Notes: {gadget['notes']}"
+                        f"Notes: {gadget['notes']}\n\n"
+                        f"{_verification_note(db_domain + '#' + gadget['library'])}"
                     ),
                     bypass_type="cdn_gadget",
                     references=gadget.get("references", []),

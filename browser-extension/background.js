@@ -36,28 +36,24 @@ chrome.webRequest.onHeadersReceived.addListener(
     const tabId = details.tabId;
     if (tabId < 0) return;
 
-    let cspHeader = null;
-    let cspRoHeader = null;
+    const enforced = [];
+    const reportOnly = [];
 
     for (const header of details.responseHeaders || []) {
       const name = header.name.toLowerCase();
       if (name === "content-security-policy") {
-        cspHeader = header.value;
+        enforced.push(header.value || "");
       } else if (name === "content-security-policy-report-only") {
-        cspRoHeader = header.value;
+        reportOnly.push(header.value || "");
       }
     }
 
     // Analyze the enforced policy (preferred) or report-only
-    const headerToAnalyze = cspHeader || cspRoHeader;
-    const isReportOnly = !cspHeader && !!cspRoHeader;
-
-    let result;
-    if (headerToAnalyze) {
-      result = cspAnalyzer.analyzeCSP(headerToAnalyze, isReportOnly);
-    } else {
-      result = { findings: [], grade: "-", score: 0, directives: {} };
-    }
+    const cspHeader = enforced.filter(v => v.trim()).join(", ") || null;
+    const cspRoHeader = reportOnly.filter(v => v.trim()).join(", ") || null;
+    const result = cspHeader
+      ? cspAnalyzer.analyzeHeaders(enforced)
+      : cspAnalyzer.analyzeHeaders(reportOnly, true);
 
     tabData[tabId] = {
       url: details.url,

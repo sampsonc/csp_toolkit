@@ -62,14 +62,50 @@ _SEVERITY_WEIGHTS = {
 }
 
 
+#: Checks whose HIGH or CRITICAL findings mean an attacker can run any script.
+_ANY_SCRIPT_CHECKS = frozenset(
+    {
+        "no-script-src",
+        "unsafe-inline-script",
+        "data-uri-script",
+        "https-scheme-script",
+        "any-origin-script",
+    }
+)
+
+#: Best score for a policy that lets an attacker run any script: the top of D.
+ANY_SCRIPT_SCORE_CAP = 69
+
+
+def allows_any_script(policy: Policy, findings: list[Finding]) -> bool:
+    """True when *findings* show the policy does not limit which scripts can run.
+
+    Findings that current browsers do not act on are already below HIGH, except
+    for a wildcard in an overridden directive, which is checked here.
+    """
+    _, governs_script_loads = policy.resolve("script-src-elem")
+    return any(
+        f.severity in (Severity.CRITICAL, Severity.HIGH)
+        and (
+            f.check_id in _ANY_SCRIPT_CHECKS
+            or (f.check_id == "wildcard-source" and f.directive == governs_script_loads)
+        )
+        for f in findings
+    )
+
+
 def score_policy(policy: Policy) -> tuple[str, int]:
     """Score a policy and return a letter grade (A+ to F) and numeric score (0-100).
 
-    100 = perfect (no findings), deducted by severity-weighted findings.
+    100 = perfect (no findings), deducted by severity-weighted findings. A policy
+    that lets an attacker run any script scores at most a D, however strict the
+    rest of it is.
     """
     findings = analyze(policy)
     penalty = sum(_SEVERITY_WEIGHTS[f.severity] for f in findings)
     numeric = max(0, 100 - penalty)
+    if allows_any_script(policy, findings):
+        numeric = min(numeric, ANY_SCRIPT_SCORE_CAP)
 
     if numeric >= 95:
         grade = "A+"

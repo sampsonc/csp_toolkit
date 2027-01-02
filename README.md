@@ -42,7 +42,7 @@ csp-toolkit analyze --min-grade B "script-src 'self'"
 csp-toolkit analyze -o sarif --output csp.sarif -f policy.txt
 ```
 
-Outputs a severity-sorted findings table and an A+ to F grade with numeric score (0-100).
+Outputs a severity-sorted findings table and an A+ to F grade with numeric score (0-100). A policy that lets an attacker run any script, such as one with `https:` or `'unsafe-inline'` in `script-src`, gets a D at best (69 points), however strict the rest of it is.
 
 **Exit codes:** `0` success, `1` runtime error, `2` usage error, `3` a `--fail-on` or `--min-grade`
 gate was violated. The distinct gate code lets CI tell a policy regression apart from a broken
@@ -527,6 +527,16 @@ result = csp_toolkit.fetch_csp("https://example.com")
 - **Gadget libraries** — AngularJS template injection, Vue.js template injection, Knockout.js data-bind, Lodash/Underscore template RCE, Handlebars prototype pollution, Dojo/Ember template injection, jQuery selector XSS, jQuery UI dialog XSS
 - **18+ arbitrary hosting domains** — raw.githubusercontent.com, codepen.io, jsfiddle.net, surge.sh, netlify.app, vercel.app, pages.dev, workers.dev, and more
 
+Each JSONP and gadget finding says when its database entry was last checked and whether it worked. "Not confirmed" does not prove an entry is dead, because some need an API key and some sites refuse automated requests. A monthly workflow reports changes, and maintainers can run the check by hand:
+
+```bash
+# Report only
+python tools/check_bypass_db.py
+
+# Also record the results used in findings
+python tools/check_bypass_db.py --update
+```
+
 ## GitHub Action
 
 Gate pull requests on CSP quality and publish findings to GitHub code scanning. Writeup on the exit-code design and how to roll a gate out without breaking every build on day one: [Fail the build when your CSP regresses](https://chs.us/2026/08/csp-ci-gating/).
@@ -611,7 +621,7 @@ A Chrome extension that shows a CSP grade badge on every page you visit.
 2. Enable "Developer mode"
 3. Click "Load unpacked" and select the `browser-extension/` directory
 
-The badge shows the CSP grade (A+ to F) with color coding. Click it to see the full findings list, score, and raw CSP header. All analysis runs locally — no network requests.
+The badge shows the CSP grade (A+ to F) with color coding. Click it to see the full findings list, score, and raw CSP header. It runs the same checks and scoring as `analyze`. When a page sends several policies, it shows the strictest one. All analysis runs locally — no network requests.
 
 ## Nuclei Templates
 

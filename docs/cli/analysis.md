@@ -28,7 +28,7 @@ csp-toolkit analyze --min-grade B "script-src 'self'"
 csp-toolkit analyze -o sarif --output csp.sarif -f policy.txt
 ```
 
-Outputs a severity-sorted findings table and an A+ to F grade with numeric score (0-100).
+Outputs a severity-sorted findings table and an A+ to F grade with numeric score (0-100). A policy that lets an attacker run any script, such as one with `https:` or `'unsafe-inline'` in `script-src`, gets a D at best (69 points), however strict the rest of it is.
 
 **Exit codes:** `0` success, `1` runtime error, `2` usage error, `3` a `--fail-on` or `--min-grade`
 gate was violated. The distinct gate code lets CI tell a policy regression apart from a broken
