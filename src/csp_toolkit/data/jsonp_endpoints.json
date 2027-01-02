@@ -1,7 +1,4 @@
 {
-  "accounts.google.com": [
-    {"path": "/o/oauth2/revoke?callback=CALLBACK", "notes": "Google OAuth JSONP revoke endpoint"}
-  ],
   "ajax.googleapis.com": [
     {"path": "/ajax/libs/angularjs/1.5.8/angular.min.js", "notes": "Hosts AngularJS (script gadget, not JSONP)"}
   ],
@@ -9,17 +6,13 @@
     {"path": "/maps/api/js?callback=CALLBACK", "notes": "Google Maps API JSONP"}
   ],
   "www.google.com": [
-    {"path": "/complete/search?client=chrome&q=test&callback=CALLBACK", "notes": "Google Autocomplete JSONP"},
-    {"path": "/jsapi?callback=CALLBACK", "notes": "Google JS API loader"}
+    {"path": "/complete/search?client=chrome&q=test&callback=CALLBACK", "notes": "Google Autocomplete JSONP"}
   ],
   "clients1.google.com": [
     {"path": "/complete/search?client=chrome&q=test&callback=CALLBACK", "notes": "Google search autocomplete"}
   ],
   "cse.google.com": [
     {"path": "/cse.js?cx=CSEID&callback=CALLBACK", "notes": "Google Custom Search JSONP"}
-  ],
-  "translate.googleapis.com": [
-    {"path": "/translate_a/l?client=dict-chrome-ex&callback=CALLBACK", "notes": "Google Translate JSONP"}
   ],
   "www.googleapis.com": [
     {"path": "/customsearch/v1?callback=CALLBACK", "notes": "Google Custom Search API"}
@@ -28,10 +21,7 @@
     {"path": "/discovery/v1/apis?callback=CALLBACK", "notes": "Google API Discovery JSONP"}
   ],
   "clients6.google.com": [
-    {"path": "/complete/search?client=chrome&q=test&callback=CALLBACK", "notes": "Google autocomplete alternate"}
-  ],
-  "www.google-analytics.com": [
-    {"path": "/analytics.js", "notes": "Google Analytics script — controllable via ga() calls"}
+    {"path": "/discovery/v1/apis?callback=CALLBACK", "notes": "Google API Discovery JSONP"}
   ],
   "apis.google.com": [
     {"path": "/js/platform.js?onload=CALLBACK", "notes": "Google Platform JS with onload callback"}
@@ -43,60 +33,20 @@
     {"path": "/me?callback=CALLBACK", "notes": "Facebook Graph API JSONP (requires token)"},
     {"path": "/v18.0/me?callback=CALLBACK", "notes": "Facebook Graph API versioned JSONP"}
   ],
-  "www.facebook.com": [
-    {"path": "/plugins/like.php?href=http://example.com&callback=CALLBACK", "notes": "Facebook Like plugin JSONP"}
-  ],
-  "connect.facebook.net": [
-    {"path": "/en_US/sdk.js", "notes": "Facebook SDK — potential gadget for SDK callback abuse"},
-    {"path": "/en_US/all.js", "notes": "Facebook legacy SDK"}
-  ],
-  "cdn.syndication.twimg.com": [
-    {"path": "/timeline/profile?callback=CALLBACK&screen_name=twitter", "notes": "Twitter syndication JSONP"}
-  ],
-  "api.twitter.com": [
-    {"path": "/1/urls/count.json?url=http://example.com&callback=CALLBACK", "notes": "Twitter URL count (deprecated but may work)"}
-  ],
-  "platform.twitter.com": [
-    {"path": "/widgets.js", "notes": "Twitter widgets — hosts controllable JS"}
-  ],
-  "publish.twitter.com": [
-    {"path": "/oembed?url=https://twitter.com/jack/status/20&callback=CALLBACK", "notes": "Twitter oEmbed JSONP"}
-  ],
   "search.yahoo.com": [
     {"path": "/sugg/gossip/gossip-us-ura/?output=sd1&appid=search&nresults=5&command=test&callback=CALLBACK", "notes": "Yahoo search suggestions JSONP"}
-  ],
-  "uss.yahoo.com": [
-    {"path": "/gossip-us-east?output=json&command=test&callback=CALLBACK", "notes": "Yahoo UGC suggestions"}
   ],
   "api.flickr.com": [
     {"path": "/services/feeds/photos_public.gne?format=json&jsoncallback=CALLBACK", "notes": "Flickr public feed JSONP"}
   ],
-  "gdata.youtube.com": [
-    {"path": "/feeds/api/videos?v=2&alt=json-in-script&callback=CALLBACK", "notes": "YouTube GData API (legacy)"}
-  ],
-  "www.youtube.com": [
-    {"path": "/oembed?url=http://www.youtube.com/watch?v=dQw4w9WgXcQ&format=json&callback=CALLBACK", "notes": "YouTube oEmbed JSONP"}
-  ],
-  "platform.linkedin.com": [
-    {"path": "/in.js", "notes": "LinkedIn platform JS — potential gadget"}
-  ],
-  "www.linkedin.com": [
-    {"path": "/countserv/count/share?url=http://example.com&callback=CALLBACK", "notes": "LinkedIn share count JSONP"}
-  ],
-  "api.instagram.com": [
-    {"path": "/oembed?url=https://instagram.com/p/xxx&callback=CALLBACK", "notes": "Instagram oEmbed JSONP (may require auth)"}
-  ],
   "widgets.pinterest.com": [
     {"path": "/v1/urls/count.json?url=http://example.com&callback=CALLBACK", "notes": "Pinterest count JSONP"}
-  ],
-  "tiles.pinterest.com": [
-    {"path": "/v3/pidgets/boards/pins/?callback=CALLBACK", "notes": "Pinterest tiles JSONP"}
   ],
   "api.pinterest.com": [
     {"path": "/v1/urls/count.json?url=http://example.com&callback=CALLBACK", "notes": "Pinterest API count"}
   ],
   "api.github.com": [
-    {"path": "/?callback=CALLBACK", "notes": "GitHub API JSONP support"}
+    {"path": "/users/octocat?callback=CALLBACK", "notes": "GitHub REST API JSONP"}
   ],
   "noembed.com": [
     {"path": "/embed?url=http://youtube.com/watch?v=xxx&callback=CALLBACK", "notes": "NoEmbed oEmbed proxy JSONP"}
@@ -110,62 +60,29 @@
   "api.foursquare.com": [
     {"path": "/v2/venues/search?callback=CALLBACK", "notes": "Foursquare venues JSONP"}
   ],
-  "api.openstreetmap.org": [
-    {"path": "/api/0.6/notes/search.json?q=test&callback=CALLBACK", "notes": "OpenStreetMap notes JSONP"}
-  ],
   "www.tumblr.com": [
     {"path": "/svc/post/share?url=http://example.com&callback=CALLBACK", "notes": "Tumblr share endpoint JSONP"}
   ],
   "api.tumblr.com": [
     {"path": "/v2/blog/test.tumblr.com/info?callback=CALLBACK", "notes": "Tumblr API JSONP"}
   ],
-  "embed.spotify.com": [
-    {"path": "/oembed?url=https://open.spotify.com/track/xxx&callback=CALLBACK", "notes": "Spotify oEmbed JSONP"}
-  ],
-  "open.spotify.com": [
-    {"path": "/oembed?url=https://open.spotify.com/track/xxx&callback=CALLBACK", "notes": "Spotify oEmbed JSONP"}
-  ],
-  "api.vimeo.com": [
-    {"path": "/api/oembed.json?url=https://vimeo.com/1&callback=CALLBACK", "notes": "Vimeo oEmbed JSONP"}
-  ],
   "vimeo.com": [
-    {"path": "/api/oembed.json?url=https://vimeo.com/1&callback=CALLBACK", "notes": "Vimeo oEmbed JSONP"}
+    {"path": "/api/oembed.json?url=https://vimeo.com/76979871&callback=CALLBACK", "notes": "Vimeo oEmbed JSONP"}
   ],
   "www.slideshare.net": [
     {"path": "/api/oembed/2?url=https://www.slideshare.net/test&format=jsonp&callback=CALLBACK", "notes": "SlideShare oEmbed JSONP"}
   ],
-  "api.soundcloud.com": [
-    {"path": "/oembed?url=https://soundcloud.com/test&format=js&callback=CALLBACK", "notes": "SoundCloud oEmbed JSONP"}
-  ],
   "api.dailymotion.com": [
     {"path": "/video/x1234?fields=id,title&callback=CALLBACK", "notes": "Dailymotion API JSONP"}
   ],
-  "player.vimeo.com": [
-    {"path": "/video/1?callback=CALLBACK", "notes": "Vimeo player API callback"}
-  ],
-  "www.reddit.com": [
-    {"path": "/buttons/button1.html?url=http://example.com&jsonp=CALLBACK", "notes": "Reddit share button JSONP"}
-  ],
-  "buttons.reddit.com": [
-    {"path": "/button_info.html?url=http://example.com&callback=CALLBACK", "notes": "Reddit buttons JSONP"}
-  ],
-  "api.wordpress.com": [
-    {"path": "/oembed/?url=https://wordpress.com/test&for=wpcom&callback=CALLBACK", "notes": "WordPress.com oEmbed JSONP"}
-  ],
   "public-api.wordpress.com": [
-    {"path": "/oembed/?url=https://wordpress.com/test&for=wpcom&callback=CALLBACK", "notes": "WordPress public API oEmbed JSONP"}
-  ],
-  "stats.wp.com": [
-    {"path": "/e-latest.js", "notes": "WordPress stats JS — potential callback abuse"}
+    {"path": "/rest/v1/sites/en.blog.wordpress.com?callback=CALLBACK", "notes": "WordPress.com REST API JSONP"}
   ],
   "maps.google.com": [
     {"path": "/maps/api/js?callback=CALLBACK", "notes": "Google Maps (alternate domain)"}
   ],
-  "oembed.com": [
-    {"path": "/providers.json?callback=CALLBACK", "notes": "oEmbed provider registry JSONP"}
-  ],
   "api.bing.com": [
-    {"path": "/osjson.aspx?query=test&jsonp=CALLBACK", "notes": "Bing search suggestions JSONP"}
+    {"path": "/qsonhs.aspx?type=cb&q=test&cb=CALLBACK", "notes": "Bing suggestions JSONP"}
   ],
   "www.bing.com": [
     {"path": "/AS/Suggestions?qry=test&cb=CALLBACK", "notes": "Bing autocomplete suggestions"}
@@ -183,10 +100,7 @@
     {"path": "/analytics.js/v1/key/analytics.min.js", "notes": "Segment analytics — controllable via identify/track calls"}
   ],
   "static.hotjar.com": [
-    {"path": "/c/hotjar-xxx.js?sv=6", "notes": "Hotjar script — hosts controllable session recording JS"}
-  ],
-  "js.stripe.com": [
-    {"path": "/v3/", "notes": "Stripe.js — payment injection risk if attacker controls Stripe key"}
+    {"path": "/c/hotjar-14.js?sv=6", "notes": "Hotjar loader for any site id, including an attacker's own"}
   ],
   "challenges.cloudflare.com": [
     {"path": "/turnstile/v0/api.js?onload=CALLBACK", "notes": "Cloudflare Turnstile onload callback"}
@@ -195,9 +109,9 @@
     {"path": "/recaptcha/api.js?onload=CALLBACK", "notes": "reCAPTCHA onload callback"}
   ],
   "www.gstatic.com": [
-    {"path": "/recaptcha/releases/xxx/recaptcha__en.js", "notes": "reCAPTCHA JS — controlled via grecaptcha callbacks"}
+    {"path": "/fsn/angular_js-bundle1.js", "notes": "Hosts AngularJS (script gadget, not JSONP)"}
   ],
-  "player.twitch.tv": [
-    {"path": "/js/embed/v1.js", "notes": "Twitch embed — controllable via options callbacks"}
+  "soundcloud.com": [
+    {"path": "/oembed?url=https://soundcloud.com/forss/flickermood&format=js&callback=CALLBACK", "notes": "SoundCloud oEmbed JSONP"}
   ]
 }

@@ -260,28 +260,6 @@
       "references": []
     }
   ],
-  "raw.githubusercontent.com": [
-    {
-      "library": "any",
-      "vulnerable_path": "/*",
-      "max_safe_version": null,
-      "technique": "Arbitrary JS hosting",
-      "payload": "Attacker hosts malicious JS on their own GitHub repo",
-      "notes": "raw.githubusercontent.com serves raw file content from any public GitHub repo. Whitelisting this domain allows loading attacker-controlled scripts.",
-      "references": []
-    }
-  ],
-  "cdn.rawgit.com": [
-    {
-      "library": "any",
-      "vulnerable_path": "/*",
-      "max_safe_version": null,
-      "technique": "Arbitrary JS hosting",
-      "payload": "Attacker hosts malicious JS via RawGit CDN",
-      "notes": "RawGit serves GitHub files with proper content types. Same risk as raw.githubusercontent.com.",
-      "references": []
-    }
-  ],
   "gitcdn.xyz": [
     {
       "library": "any",

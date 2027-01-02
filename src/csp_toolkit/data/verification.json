@@ -1,9 +1,4 @@
 {
-  "accounts.google.com/o/oauth2/revoke?callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
   "ajax.googleapis.com#angularjs": {
     "checked": "2027-01-02",
     "status": "live",
@@ -24,10 +19,10 @@
     "status": "live",
     "verified": "2027-01-02"
   },
-  "api.bing.com/osjson.aspx?query=test&jsonp=CALLBACK": {
+  "api.bing.com/qsonhs.aspx?type=cb&q=test&cb=CALLBACK": {
     "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
+    "status": "live",
+    "verified": "2027-01-02"
   },
   "api.dailymotion.com/video/x1234?fields=id,title&callback=CALLBACK": {
     "checked": "2027-01-02",
@@ -44,52 +39,22 @@
     "status": "live",
     "verified": "2027-01-02"
   },
-  "api.github.com/?callback=CALLBACK": {
+  "api.github.com/users/octocat?callback=CALLBACK": {
     "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
-  "api.instagram.com/oembed?url=https://instagram.com/p/xxx&callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
+    "status": "live",
+    "verified": "2027-01-02"
   },
   "api.mixpanel.com/track/?data=e30%3D&callback=CALLBACK": {
     "checked": "2027-01-02",
     "status": "live",
     "verified": "2027-01-02"
   },
-  "api.openstreetmap.org/api/0.6/notes/search.json?q=test&callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
   "api.pinterest.com/v1/urls/count.json?url=http://example.com&callback=CALLBACK": {
     "checked": "2027-01-02",
     "status": "live",
     "verified": "2027-01-02"
   },
-  "api.soundcloud.com/oembed?url=https://soundcloud.com/test&format=js&callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
   "api.tumblr.com/v2/blog/test.tumblr.com/info?callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
-  "api.twitter.com/1/urls/count.json?url=http://example.com&callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
-  "api.vimeo.com/api/oembed.json?url=https://vimeo.com/1&callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
-  "api.wordpress.com/oembed/?url=https://wordpress.com/test&for=wpcom&callback=CALLBACK": {
     "checked": "2027-01-02",
     "status": "unconfirmed",
     "verified": null
@@ -103,11 +68,6 @@
     "checked": "2027-01-02",
     "status": "live",
     "verified": "2027-01-02"
-  },
-  "buttons.reddit.com/button_info.html?url=http://example.com&callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
   },
   "cdn.bootcss.com#angularjs": {
     "checked": "2027-01-02",
@@ -139,11 +99,6 @@
     "status": "live",
     "verified": "2027-01-02"
   },
-  "cdn.rawgit.com#any": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
   "cdn.segment.com/analytics.js/v1/key/analytics.min.js": {
     "checked": "2027-01-02",
     "status": "unconfirmed",
@@ -159,11 +114,6 @@
     "status": "live",
     "verified": "2027-01-02"
   },
-  "cdn.syndication.twimg.com/timeline/profile?callback=CALLBACK&screen_name=twitter": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
   "cdnjs.cloudflare.com#angularjs": {
     "checked": "2027-01-02",
     "status": "live",
@@ -171,8 +121,8 @@
   },
   "cdnjs.cloudflare.com#dojo": {
     "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
+    "status": "live",
+    "verified": "2027-01-02"
   },
   "cdnjs.cloudflare.com#ember": {
     "checked": "2027-01-02",
@@ -224,22 +174,12 @@
     "status": "live",
     "verified": "2027-01-02"
   },
-  "clients6.google.com/complete/search?client=chrome&q=test&callback=CALLBACK": {
+  "clients6.google.com/discovery/v1/apis?callback=CALLBACK": {
     "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
+    "status": "live",
+    "verified": "2027-01-02"
   },
   "code.jquery.com#jquery": {
-    "checked": "2027-01-02",
-    "status": "live",
-    "verified": "2027-01-02"
-  },
-  "connect.facebook.net/en_US/all.js": {
-    "checked": "2027-01-02",
-    "status": "live",
-    "verified": "2027-01-02"
-  },
-  "connect.facebook.net/en_US/sdk.js": {
     "checked": "2027-01-02",
     "status": "live",
     "verified": "2027-01-02"
@@ -254,17 +194,7 @@
     "status": "unconfirmed",
     "verified": null
   },
-  "embed.spotify.com/oembed?url=https://open.spotify.com/track/xxx&callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
   "en.wikipedia.org/w/api.php?action=opensearch&format=json&callback=CALLBACK&search=test": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
-  "gdata.youtube.com/feeds/api/videos?v=2&alt=json-in-script&callback=CALLBACK": {
     "checked": "2027-01-02",
     "status": "unconfirmed",
     "verified": null
@@ -280,11 +210,6 @@
     "verified": "2027-01-02"
   },
   "graph.facebook.com/v18.0/me?callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "live",
-    "verified": "2027-01-02"
-  },
-  "js.stripe.com/v3/": {
     "checked": "2027-01-02",
     "status": "live",
     "verified": "2027-01-02"
@@ -314,57 +239,22 @@
     "status": "live",
     "verified": "2027-01-02"
   },
-  "oembed.com/providers.json?callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
-  "open.spotify.com/oembed?url=https://open.spotify.com/track/xxx&callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
   "photon.komoot.io/api/?q=berlin&callback=CALLBACK": {
     "checked": "2027-01-02",
     "status": "unconfirmed",
     "verified": null
   },
-  "platform.linkedin.com/in.js": {
+  "public-api.wordpress.com/rest/v1/sites/en.blog.wordpress.com?callback=CALLBACK": {
     "checked": "2027-01-02",
     "status": "live",
     "verified": "2027-01-02"
-  },
-  "platform.twitter.com/widgets.js": {
-    "checked": "2027-01-02",
-    "status": "live",
-    "verified": "2027-01-02"
-  },
-  "player.twitch.tv/js/embed/v1.js": {
-    "checked": "2027-01-02",
-    "status": "live",
-    "verified": "2027-01-02"
-  },
-  "player.vimeo.com/video/1?callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
-  "public-api.wordpress.com/oembed/?url=https://wordpress.com/test&for=wpcom&callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
-  "publish.twitter.com/oembed?url=https://twitter.com/jack/status/20&callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
-  "raw.githubusercontent.com#any": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
   },
   "search.yahoo.com/sugg/gossip/gossip-us-ura/?output=sd1&appid=search&nresults=5&command=test&callback=CALLBACK": {
+    "checked": "2027-01-02",
+    "status": "live",
+    "verified": "2027-01-02"
+  },
+  "soundcloud.com/oembed?url=https://soundcloud.com/forss/flickermood&format=js&callback=CALLBACK": {
     "checked": "2027-01-02",
     "status": "live",
     "verified": "2027-01-02"
@@ -374,30 +264,15 @@
     "status": "live",
     "verified": "2027-01-02"
   },
-  "static.hotjar.com/c/hotjar-xxx.js?sv=6": {
+  "static.hotjar.com/c/hotjar-14.js?sv=6": {
     "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
-  "stats.wp.com/e-latest.js": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
+    "status": "live",
+    "verified": "2027-01-02"
   },
   "suggestqueries.google.com/complete/search?client=firefox&q=test&callback=CALLBACK": {
     "checked": "2027-01-02",
     "status": "live",
     "verified": "2027-01-02"
-  },
-  "tiles.pinterest.com/v3/pidgets/boards/pins/?callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unreachable",
-    "verified": null
-  },
-  "translate.googleapis.com/translate_a/l?client=dict-chrome-ex&callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
   },
   "unpkg.com#angularjs": {
     "checked": "2027-01-02",
@@ -419,15 +294,10 @@
     "status": "live",
     "verified": "2027-01-02"
   },
-  "uss.yahoo.com/gossip-us-east?output=json&command=test&callback=CALLBACK": {
+  "vimeo.com/api/oembed.json?url=https://vimeo.com/76979871&callback=CALLBACK": {
     "checked": "2027-01-02",
-    "status": "unreachable",
-    "verified": null
-  },
-  "vimeo.com/api/oembed.json?url=https://vimeo.com/1&callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
+    "status": "live",
+    "verified": "2027-01-02"
   },
   "widgets.pinterest.com/v1/urls/count.json?url=http://example.com&callback=CALLBACK": {
     "checked": "2027-01-02",
@@ -439,50 +309,25 @@
     "status": "unconfirmed",
     "verified": null
   },
-  "www.facebook.com/plugins/like.php?href=http://example.com&callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
-  "www.google-analytics.com/analytics.js": {
-    "checked": "2027-01-02",
-    "status": "live",
-    "verified": "2027-01-02"
-  },
   "www.google.com/complete/search?client=chrome&q=test&callback=CALLBACK": {
     "checked": "2027-01-02",
     "status": "live",
     "verified": "2027-01-02"
-  },
-  "www.google.com/jsapi?callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
   },
   "www.googleapis.com/customsearch/v1?callback=CALLBACK": {
     "checked": "2027-01-02",
     "status": "live",
     "verified": "2027-01-02"
   },
-  "www.gstatic.com/recaptcha/releases/xxx/recaptcha__en.js": {
+  "www.gstatic.com/fsn/angular_js-bundle1.js": {
     "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
-  "www.linkedin.com/countserv/count/share?url=http://example.com&callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
+    "status": "live",
+    "verified": "2027-01-02"
   },
   "www.recaptcha.net/recaptcha/api.js?onload=CALLBACK": {
     "checked": "2027-01-02",
     "status": "live",
     "verified": "2027-01-02"
-  },
-  "www.reddit.com/buttons/button1.html?url=http://example.com&jsonp=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
   },
   "www.slideshare.net/api/oembed/2?url=https://www.slideshare.net/test&format=jsonp&callback=CALLBACK": {
     "checked": "2027-01-02",
@@ -490,11 +335,6 @@
     "verified": null
   },
   "www.tumblr.com/svc/post/share?url=http://example.com&callback=CALLBACK": {
-    "checked": "2027-01-02",
-    "status": "unconfirmed",
-    "verified": null
-  },
-  "www.youtube.com/oembed?url=http://www.youtube.com/watch?v=dQw4w9WgXcQ&format=json&callback=CALLBACK": {
     "checked": "2027-01-02",
     "status": "unconfirmed",
     "verified": null

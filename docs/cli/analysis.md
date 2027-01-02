@@ -78,9 +78,9 @@ csp-toolkit bypass --check-live "script-src 'self' *.googleapis.com"
 ```
 
 Checks whitelisted domains against known:
-- **JSONP endpoints** — 66 domains with concrete callback URLs
+- **JSONP endpoints** — 38 domains with concrete callback URLs
 - **CDN script gadgets** — AngularJS, Vue.js, Knockout, Lodash, Handlebars, Dojo, Mithril, jQuery, Ember, and more
-- **Arbitrary hosting platforms** — raw.githubusercontent.com, unpkg.com, codepen.io, vercel.app, netlify.app, etc.
+- **Arbitrary hosting platforms** — surge.sh, pages.dev, codepen.io, vercel.app, netlify.app, etc.
 - **Scheme abuse** — data: and blob: payloads
 - **Missing directive exploitation** — base-uri injection, form-action hijacking
 

@@ -60,8 +60,7 @@ const BROAD_DOMAINS = new Set([
 ]);
 
 const ARBITRARY_HOSTING = new Set([
-  "raw.githubusercontent.com", "cdn.rawgit.com", "rawgit.com",
-  "gist.githubusercontent.com", "pastebin.com", "codepen.io",
+  "pastebin.com", "codepen.io",
   "jsfiddle.net", "plnkr.co", "surge.sh", "netlify.app",
   "vercel.app", "pages.dev", "workers.dev", "web.app", "firebaseapp.com",
 ]);
@@ -428,7 +427,9 @@ function hostingFindings(directives) {
   for (const scope of sourceScopes(directives, "script-src", "script-src-elem")) {
     for (const src of scope.sources) {
       const host = isHostSource(src) ? sourceHost(src) : null;
-      if (host && ARBITRARY_HOSTING.has(host.replace(/^\*\./, ""))) {
+      // A path limits the source to one project, which others cannot publish to.
+      const hasPath = /\/./.test(src.replace(/^[^/]*:\/\//, ""));
+      if (host && !hasPath && ARBITRARY_HOSTING.has(host.replace(/^\*\./, ""))) {
         out.push({ ...loadFinding(scope, "arbitrary-hosting", "critical", `Bypass: anyone can host scripts on ${host}`), scored: false });
       }
     }

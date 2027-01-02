@@ -52,8 +52,7 @@ _REPO_FILE = "angular/bower-angular/v1.5.8/angular.min.js"
 PATHS = {
     "stackpath.bootstrapcdn.com#angularjs": "/bootstrap/3.4.1/js/bootstrap.min.js",
     "lib.sinaapp.com#angularjs": "/js/angular.js/angular-1.2.19/angular.min.js",
-    "raw.githubusercontent.com#any": f"/{_REPO_FILE}",
-    "cdn.rawgit.com#any": f"/{_REPO_FILE}",
+    "cdnjs.cloudflare.com#dojo": "/ajax/libs/dojo/1.10.4/dojo.js",
     "gitcdn.xyz#any": f"/repo/{_REPO_FILE}",
     "cdn.statically.io#any": f"/gh/{_REPO_FILE}",
 }
@@ -146,13 +145,19 @@ def run(
             return dict(r for group in pool.map(check_host, by_host.values()) for r in group)
 
 
-def merge(previous: dict, results: dict[str, tuple[str, str]], today: str) -> dict:
-    """New contents for verification.json. Entries no longer in the database are dropped."""
-    merged = {}
+def merge(
+    previous: dict, results: dict[str, tuple[str, str]], today: str, known: set[str] | None = None
+) -> dict:
+    """New contents for verification.json.
+
+    Entries not checked this time are kept if they are in *known*, the keys in
+    the database, and dropped otherwise.
+    """
+    merged = {k: v for k, v in previous.items() if k in (known or set())}
     for key, (status, _detail) in sorted(results.items()):
         verified = today if status == "live" else previous.get(key, {}).get("verified")
         merged[key] = {"checked": today, "status": status, "verified": verified}
-    return merged
+    return dict(sorted(merged.items()))
 
 
 def report(previous: dict, results: dict[str, tuple[str, str]], today: str) -> str:
@@ -183,6 +188,9 @@ def report(previous: dict, results: dict[str, tuple[str, str]], today: str) -> s
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--update", action="store_true", help="record results in verification.json")
+    parser.add_argument(
+        "--missing", action="store_true", help="only check entries with no recorded result"
+    )
     parser.add_argument("--timeout", type=float, default=8.0)
     parser.add_argument(
         "--delay", type=float, default=1.0, help="seconds between same-host requests"
@@ -191,13 +199,15 @@ def main() -> None:
     args = parser.parse_args()
 
     previous = json.loads(VERIFICATION.read_text(encoding="utf-8")) if VERIFICATION.exists() else {}
-    results = run(
-        build_targets(), timeout=args.timeout, delay=args.delay, concurrency=args.concurrency
-    )
+    targets = build_targets()
+    known = {t.key for t in targets}
+    if args.missing:
+        targets = [t for t in targets if t.key not in previous]
+    results = run(targets, timeout=args.timeout, delay=args.delay, concurrency=args.concurrency)
     today = datetime.now(timezone.utc).date().isoformat()
     print(report(previous, results, today), end="")
     if args.update:
-        merged = merge(previous, results, today)
+        merged = merge(previous, results, today, known)
         VERIFICATION.write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
 
 
