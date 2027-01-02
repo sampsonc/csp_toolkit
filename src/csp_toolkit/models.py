@@ -40,6 +40,10 @@ KEYWORDS = frozenset(
         "'report-sample'",
         "'wasm-unsafe-eval'",
         "'inline-speculation-rules'",
+        "'trusted-types-eval'",
+        "'report-sha256'",
+        "'report-sha384'",
+        "'report-sha512'",
     }
 )
 
@@ -71,6 +75,7 @@ VALID_DIRECTIVES = frozenset(
         "prefetch-src",
         "child-src",
         "frame-src",
+        "fenced-frame-src",
         "worker-src",
         "frame-ancestors",
         "form-action",
@@ -320,6 +325,8 @@ class Policy:
     #: Directive names present in the raw policy but discarded as unenforceable
     #: for this delivery method (see parser.META_IGNORED_DIRECTIVES).
     ignored_directives: tuple[str, ...] = ()
+    #: Repeated directives, which browsers skip in favor of the first.
+    duplicate_directives: tuple[Directive, ...] = ()
 
     def get_directive(self, name: str) -> Directive | None:
         return self.directives.get(name.lower())

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from . import lint
 from .models import Finding, Policy, Severity, SourceScope, SourceType, parse_host_source
 from .parser import parse
 
@@ -703,4 +704,10 @@ CHECKS: tuple[tuple[str, object], ...] = (
     ("missing-trusted-types", _check_missing_trusted_types),
     ("missing-worker-src", _check_worker_src_fallback),
     ("meta-ignored-directives", _check_meta_ignored_directives),
+    ("unknown-directive", lint.check_unknown_directive),
+    ("missing-semicolon", lint.check_missing_semicolon),
+    ("unquoted-keyword", lint.check_unquoted_keyword),
+    ("invalid-source", lint.check_invalid_source),
+    ("none-with-other-sources", lint.check_none_with_other_sources),
+    ("duplicate-directive", lint.check_duplicate_directive),
 )

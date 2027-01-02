@@ -2,7 +2,7 @@
 
 Parse, analyze, generate, and find bypasses in Content Security Policy headers.
 
-A Python library and CLI tool for security researchers and bug bounty hunters. Auto-generate CSPs by crawling a website, analyze policies with 23 weakness checks, find bypasses against a database of 79 domains (66 JSONP + 13 CDNs), score policies A+ to F, emit a hardened policy, ratchet CI gates against a baseline, diff policies, detect nonce reuse, and more.
+A Python library and CLI tool for security researchers and bug bounty hunters. Auto-generate CSPs by crawling a website, analyze policies with 29 weakness checks, find bypasses against a database of 79 domains (66 JSONP + 13 CDNs), score policies A+ to F, emit a hardened policy, ratchet CI gates against a baseline, diff policies, detect nonce reuse, and more.
 
 Background on why I built it and how the checks were chosen: [csp-toolkit: CSP Header Analysis at Scale](https://chs.us/2026/03/csp-toolkit/).
 
@@ -472,7 +472,7 @@ csp = csp_toolkit.CSPBuilder.strict(nonce="abc123").build()
 result = csp_toolkit.fetch_csp("https://example.com")
 ```
 
-## Analyzer Checks (23)
+## Analyzer Checks (29)
 
 | Severity | Check |
 |----------|-------|
@@ -495,6 +495,12 @@ result = csp_toolkit.fetch_csp("https://example.com")
 | MEDIUM | `data:` in object-src/frame-src/child-src |
 | MEDIUM | Missing worker-src inheriting a broader child-src |
 | MEDIUM | Meta-delivered policy specifying ignored directives |
+| MEDIUM | Misspelled directive name (`scrpt-src`); INFO if unrecognized but not close to a real one |
+| MEDIUM | Missing semicolon, so one directive swallows the next |
+| MEDIUM | Unquoted keyword, nonce, or hash (`self` instead of `'self'`) |
+| MEDIUM | Invalid quoted source (`'unsafe-inlin'`, a hash of the wrong length) |
+| MEDIUM | `'none'` listed with other sources |
+| MEDIUM | Duplicate directive with different values (ignored by browsers); INFO if identical |
 | LOW | `unsafe-inline` in style-src |
 | LOW | `http:` scheme sources |
 | LOW | IP address sources |
