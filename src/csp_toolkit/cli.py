@@ -16,10 +16,10 @@ from .baseline import POLICY_KEY, Baseline, BaselineError, compare
 from .baseline import load as load_baseline
 from .baseline import update as update_baseline
 from .bypass import find_bypasses
-from .effective import combine_enforced_header_policies
+from .effective import combine_enforced_header_policies, policy_in_force
 from .explain import explain_json, explain_policy
 from .export_ops import format_findings_sarif_json, format_findings_stable_json
-from .diff import diff_headers
+from .diff import diff_policies, weakening_reasons
 from .discover import discover_resources, generate_csp
 from .fetcher import FetchResult, fetch_csp, validate_headers
 from .generator import CSPBuilder
@@ -1049,22 +1049,72 @@ def scan(
 
 
 @main.command("diff")
-@click.argument("old_csp")
-@click.argument("new_csp")
-@click.option("--old-file", help="Read old CSP from file instead of argument")
-@click.option("--new-file", help="Read new CSP from file instead of argument")
+@click.argument("policies", nargs=-1, metavar="[OLD_CSP] [NEW_CSP]")
+@click.option(
+    "--old-file",
+    type=click.Path(exists=True, dir_okay=False),
+    help="Read old CSP from file instead of argument",
+)
+@click.option(
+    "--new-file",
+    type=click.Path(exists=True, dir_okay=False),
+    help="Read new CSP from file instead of argument",
+)
 @click.option("--format", "-o", "fmt", type=click.Choice(["table", "json"]), default="table")
-def diff_cmd(old_csp: str, new_csp: str, old_file: str | None, new_file: str | None, fmt: str):
+@click.option(
+    "--fail-on-weakened",
+    is_flag=True,
+    help="Exit 3 if the new policy protects less than the old one",
+)
+def diff_cmd(
+    policies: tuple[str, ...],
+    old_file: str | None,
+    new_file: str | None,
+    fmt: str,
+    fail_on_weakened: bool,
+):
     """Compare two CSP policies and show differences.
 
     Pass two CSP strings as arguments, or use --old-file / --new-file.
     Use URLs as arguments to fetch and compare live policies.
     """
     # Resolve inputs — support URLs, files, or raw strings
-    old_raw = _resolve_diff_input(old_csp, old_file)
-    new_raw = _resolve_diff_input(new_csp, new_file)
+    if len(policies) == 2:
+        old_csp, new_csp = policies
+    elif len(policies) + bool(old_file) + bool(new_file) == 2:
+        # One argument at most: it is whichever side has no file.
+        old_csp = new_csp = policies[0] if policies else ""
+    else:
+        raise click.UsageError("give an old and a new policy, as arguments or files")
+    old_policy = _resolve_diff_input(old_csp, old_file)
+    new_policy = _resolve_diff_input(new_csp, new_file)
 
-    result = diff_headers(old_raw, new_raw)
+    _print_diff(old_policy, new_policy, fmt)
+
+    if fail_on_weakened and _diff_gate_failed(old_policy, new_policy):
+        sys.exit(GATE_EXIT_CODE)
+
+
+def _diff_gate_failed(old: Policy, new: Policy) -> bool:
+    """Report on stderr whether *new* weakens the protection *old* enforced."""
+    if old.report_only:
+        click.echo("skipping gate: the old policy is Report-Only", err=True)
+        return False
+    if old.directives and not new.directives:
+        reasons = ["the policy was removed"]
+    elif new.report_only:
+        reasons = ["the policy is now Report-Only"]
+    else:
+        reasons = weakening_reasons(old, new)
+    for reason in reasons:
+        click.echo(f"  {reason}", err=True)
+    if reasons:
+        click.echo("FAIL: the new policy is weaker", err=True)
+    return bool(reasons)
+
+
+def _print_diff(old_policy: Policy, new_policy: Policy, fmt: str) -> None:
+    result = diff_policies(old_policy, new_policy)
 
     if fmt == "json":
         import json
@@ -1099,8 +1149,6 @@ def diff_cmd(old_csp: str, new_csp: str, old_file: str | None, new_file: str | N
         return
 
     # Score both
-    old_policy = parse(old_raw)
-    new_policy = parse(new_raw)
     old_grade, old_score = score_policy(old_policy)
     new_grade, new_score = score_policy(new_policy)
 
@@ -1157,24 +1205,28 @@ def diff_cmd(old_csp: str, new_csp: str, old_file: str | None, new_file: str | N
             console.print(f"  [green]{c.directive}[/green] ({c.change_type})")
 
 
-def _resolve_diff_input(value: str, file_path: str | None) -> str:
+def _resolve_diff_input(value: str, file_path: str | None) -> Policy:
     """Resolve a diff input — could be a file path, URL, or raw CSP string."""
     if file_path:
         with open(file_path) as f:
-            return f.read().strip()
+            return _one_policy(parse_list(f.read().strip()))
 
     # Check if it looks like a URL
     if value.startswith("https://") or value.startswith("http://"):
         result = fetch_csp(value)
-        if result.policies:
-            # Use first enforced, or first available
-            enforced = [p for p in result.policies if not p.report_only]
-            policy = enforced[0] if enforced else result.policies[0]
-            return str(policy)
-        console.print(f"[yellow]No CSP found at {value}[/yellow]")
-        return ""
+        if not result.policies:
+            click.echo(f"No CSP found at {value}", err=True)
+        return _one_policy(result.policies)
 
-    return value
+    return _one_policy(parse_list(value))
+
+
+def _one_policy(policies: list[Policy]) -> Policy:
+    """Reduce the policies from one input to the one a browser would enforce."""
+    enforced = [p for p in policies if not p.report_only]
+    if len(enforced) == 1:
+        return enforced[0]
+    return policy_in_force(policies) or parse("")
 
 
 @main.command()

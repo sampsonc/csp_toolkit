@@ -9,11 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`diff --fail-on-weakened`** exits 3 and says why when the new policy protects less than the old one, so a pull request can fail without a baseline file. `weakening_reasons()` is the same check for library users.
 - **`fetch` and `scan` accept `-H`/`--header`**, so you can check pages behind a login or identify your traffic. Headers are not sent to other hosts on a redirect, and `Cookie` and `Authorization` are refused when the URLs cover several hosts. `fetch_csp()`, `scan_url()`, and `scan_urls()` take the same as `headers`.
 
 ### Changed
 
+- **`monitor` uses the same rule as `diff --fail-on-weakened`.** It now alerts when a new directive is looser than the one it used to inherit from, such as `img-src *` under `default-src 'self'`. Removing a directive is no longer an alert when its fallback is at least as strict.
+- **`diff` combines every enforced policy** when a URL or input has more than one. It compared only the first.
 - **PyPI metadata:** the development status is now Beta, with more classifiers, keywords, and links.
+
+### Fixed
+
+- **`diff --old-file` and `--new-file` work on their own.** The command still asked for both policies as arguments.
+- **`diff -o json` stays valid when a URL has no CSP.** The notice now goes to stderr.
 
 ## [0.12.1] - 2027-01-01
 

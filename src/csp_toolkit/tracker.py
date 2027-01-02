@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .analyzer import score_policy
-from .diff import PolicyDiff, diff_policies
+from .diff import PolicyDiff, diff_policies, weakening_reasons
 from .effective import policy_in_force
 from .fetcher import fetch_csp
 from .models import Policy
@@ -60,10 +60,6 @@ class EvolutionAlert:
     def is_regression(self) -> bool:
         """True when protection that was being enforced got weaker or went away."""
         return self.alert_type in ("weakened", "csp_removed") and not self.old_snapshot.report_only
-
-
-#: Losing these changes what is reported, not what is blocked.
-_REPORTING_DIRECTIVES = frozenset({"report-uri", "report-to"})
 
 
 def _store_path(store_dir: Path, url: str) -> Path:
@@ -162,9 +158,6 @@ def take_snapshot(
         mode_changed = both_present and prev.report_only != report_only
         if diff.has_changes or mode_changed:
             score_delta = score - prev.score
-            # Score both now: the stored score may come from an older release.
-            scores_lower = score_policy(new_policy)[1] < score_policy(old_policy)[1]
-            lost_protection = any(c.directive not in _REPORTING_DIRECTIVES for c in diff.weakened)
 
             if not prev.csp_raw and csp_raw:
                 alert_type = "new"
@@ -172,7 +165,7 @@ def take_snapshot(
                 alert_type = "csp_removed"
             elif mode_changed:
                 alert_type = "weakened" if report_only else "strengthened"
-            elif scores_lower or lost_protection:
+            elif weakening_reasons(old_policy, new_policy):
                 alert_type = "weakened"
             elif diff.strengthened:
                 alert_type = "strengthened"

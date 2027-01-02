@@ -6,7 +6,7 @@ from .baseline import Baseline, BaselineError, Comparison
 from .baseline import compare as compare_to_baseline
 from .baseline import entry_for_policy
 from .bypass import check_domain_gadgets, check_domain_jsonp, find_bypasses, probe_jsonp_endpoint
-from .diff import PolicyDiff, diff_headers, diff_policies
+from .diff import PolicyDiff, diff_headers, diff_policies, weakening_reasons
 from .discover import DiscoveredResources, discover_resources, generate_csp
 from .effective import combine_enforced_header_policies, combine_policies
 from .explain import Resolution, explain_json, explain_policy
@@ -119,4 +119,5 @@ __all__ = [
     "suggest_violation_fixes",
     "take_snapshot",
     "violations_summary_json",
+    "weakening_reasons",
 ]
